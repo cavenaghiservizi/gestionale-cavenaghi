@@ -68,6 +68,52 @@
     return ((c.cognome || '') + ' ' + (c.nome || '')).trim() || '(senza nome)';
   }
 
+  /* ---------------- Icone e segni grafici ---------------- */
+
+  // Disegni delle icone (SVG a tratto): stanno qui dentro, così l'app non scarica niente.
+  var ICONE = {
+    home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    persone: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    persona: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    scatola: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+    altro: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+    cerca: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    piu: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+    telefono: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+    chat: '<path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.5 8.5 0 1 1 16.1-3.8z"/>',
+    posta: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+    mappa: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+    indietro: '<path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>',
+    freccia: '<path d="m9 18 6-6-6-6"/>',
+    spunta: '<path d="M20 6 9 17l-5-5"/>',
+    matita: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+    cestino: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/>',
+    aggiorna: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
+    attenzione: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    nuvola: '<path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.2 9.1 5 5 0 0 0 7 19z"/><path d="m9.5 14 2 2 3.5-3.5"/>',
+    'nuvola-invio': '<path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.2 9.1 5 5 0 0 0 7 19z"/><path d="M12 16.5v-5"/><path d="m9.75 13.5 2.25-2.25 2.25 2.25"/>',
+    'nuvola-spenta': '<path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.2 9.1 5 5 0 0 0 7 19z"/><path d="m3 3 18 18"/>'
+  };
+
+  function icona(nome, lato) {
+    lato = lato || 24;
+    return '<svg aria-hidden="true" width="' + lato + '" height="' + lato + '" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONE[nome] + '</svg>';
+  }
+
+  /** Le iniziali da mostrare nel cerchio accanto al nome del cliente. */
+  function sigla(c) {
+    var parole = nomeCliente(c).replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/);
+    return ((parole[0] || '?').charAt(0) + (parole[1] || '').charAt(0)).toUpperCase();
+  }
+
+  function avatar(c, classe) {
+    return '<span class="avatar' + (c.tipo === 'azienda' ? ' azienda' : '') + (classe ? ' ' + classe : '') +
+      '" aria-hidden="true">' + esc(sigla(c)) + '</span>';
+  }
+
+  function vuota(v) { return v === null || v === undefined || v === ''; }
+
   /* ---------------- Sincronizzazione ---------------- */
 
   function chiama(corpo, cfg) {
@@ -157,21 +203,22 @@
     var el = $('stato-sync');
     if (!config) { el.hidden = true; return; }
     el.hidden = false;
-    el.className = 'pillola';
-    if (inCorso) { el.textContent = 'Aggiorno…'; return; }
-    if (!navigator.onLine) {
-      el.textContent = coda.length ? 'Offline · ' + coda.length + ' in coda' : 'Offline';
-      el.classList.add('attesa');
+    var segno, testo, classe;
+    if (inCorso) {
+      segno = 'aggiorna'; testo = 'Aggiorno…'; classe = 'gira';
+    } else if (!navigator.onLine) {
+      segno = 'nuvola-spenta'; testo = coda.length ? 'Offline · ' + coda.length + ' in coda' : 'Offline'; classe = 'attesa';
     } else if (ultimoErrore) {
-      el.textContent = 'Errore · riprova';
-      el.classList.add('errore');
+      segno = 'attenzione'; testo = 'Errore · riprova'; classe = 'errore';
     } else if (coda.length) {
-      el.textContent = coda.length + ' da inviare';
-      el.classList.add('attesa');
+      segno = 'nuvola-invio'; testo = coda.length + ' da inviare'; classe = 'attesa';
     } else {
-      el.textContent = '✓ Aggiornato';
-      el.classList.add('ok');
+      segno = 'nuvola'; testo = 'Aggiornato'; classe = 'ok';
     }
+    // Quando la barra ha altri pulsanti (Salva, Modifica) resta solo l'icona.
+    el.className = 'pillola ' + classe + (barraCompatta ? ' compatta' : '');
+    el.title = testo;
+    el.innerHTML = icona(segno, 18) + '<span>' + esc(testo) + '</span>';
   }
 
   /* ---------------- Definizione dei moduli ---------------- */
@@ -242,12 +289,17 @@
     var attr = ' id="f-' + c.id + '" name="' + c.id + '"';
     var corpo;
     if (c.tipo === 'scelta') {
-      corpo = '<select' + attr + '>' + c.opzioni.map(function (o) {
-        return '<option value="' + esc(o[0]) + '"' + (v === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
-      }).join('') + '</select>';
+      // Pulsanti affiancati, uno solo attivo. Se il valore non è fra le opzioni vale la prima,
+      // come succedeva con il menu a tendina.
+      var scelto = c.opzioni.some(function (o) { return o[0] === v; }) ? v : c.opzioni[0][0];
+      return '<div class="segmenti" role="radiogroup" aria-label="' + esc(c.etichetta) + '" data-solo="' + (c.solo || '') + '">' +
+        c.opzioni.map(function (o) {
+          return '<label><input type="radio" name="' + c.id + '" value="' + esc(o[0]) + '"' +
+            (scelto === o[0] ? ' checked' : '') + '><span>' + icona('spunta', 18) + esc(o[1]) + '</span></label>';
+        }).join('') + '</div>';
     } else if (c.tipo === 'spunta') {
-      return '<label class="spunta" data-solo="' + (c.solo || '') + '"><input type="checkbox"' + attr +
-        (v ? ' checked' : '') + '>' + esc(c.etichetta) + '</label>';
+      return '<label class="spunta" data-solo="' + (c.solo || '') + '"><span class="testo">' + esc(c.etichetta) +
+        '</span><input type="checkbox"' + attr + (v ? ' checked' : '') + '><span class="traccia"></span></label>';
     } else if (c.tipo === 'area') {
       corpo = '<textarea' + attr + '>' + esc(v) + '</textarea>';
     } else if (c.tipo === 'numero') {
@@ -264,7 +316,7 @@
         (c.modo ? ' inputmode="' + c.modo + '"' : '') + (c.max ? ' maxlength="' + c.max + '"' : '') +
         (c.obbligatorio ? ' required' : '') + ' value="' + esc(v) + '" autocomplete="off">' + corpo;
     }
-    return '<div data-solo="' + (c.solo || '') + '"><label for="f-' + c.id + '">' + esc(c.etichetta) + '</label>' + corpo + '</div>';
+    return '<div class="campo" data-solo="' + (c.solo || '') + '"><label for="f-' + c.id + '">' + esc(c.etichetta) + '</label>' + corpo + '</div>';
   }
 
   /** Costruisce il modulo; i campi "meta" consecutivi vanno affiancati a due a due. */
@@ -307,28 +359,39 @@
 
   var vista = $('vista');
   var filtro = { clienti: { testo: '', tipo: '' }, articoli: { testo: '', categoria: '' } };
+  var barraCompatta = false;
 
-  function intestazione(titolo, indietro) {
+  /** Titolo e pulsanti della barra in alto. opz.azioni: pulsanti a destra; opz.titoloNascosto:
+   *  il titolo resta solo per i lettori di schermo (lo mostra già la pagina, più in grande). */
+  function intestazione(titolo, indietro, opz) {
+    opz = opz || {};
     $('titolo').textContent = titolo;
+    $('titolo').classList.toggle('solo-lettori', !!opz.titoloNascosto);
     $('indietro').hidden = !indietro;
     $('indietro').onclick = function () { location.hash = indietro; };
+    $('azioni-barra').innerHTML = opz.azioni || '';
+    barraCompatta = !!opz.azioni;
+  }
+
+  function pulsanteModifica(href) {
+    return '<a class="icona" href="' + esc(href) + '" aria-label="Modifica" title="Modifica">' + icona('matita') + '</a>';
   }
 
   function vistaConfigurazione() {
     intestazione('Collega il foglio');
     $('schede').hidden = true;
     vista.innerHTML =
-      '<div class="carta"><h2>Primo avvio</h2>' +
+      '<div class="benvenuto"><h2>Primo avvio</h2>' +
       '<p>Inserisci l\'indirizzo e la chiave che trovi nel foglio Google, menu <b>Gestionale</b>. ' +
-      'Servono una sola volta su questo dispositivo.</p>' +
+      'Servono una sola volta su questo dispositivo.</p></div>' +
       '<form id="f-config">' +
-      '<label for="c-url">Indirizzo dell\'app web (finisce con /exec)</label>' +
-      '<input id="c-url" type="url" inputmode="url" required placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(config ? config.url : '') + '">' +
-      '<label for="c-token">Chiave dell\'app</label>' +
-      '<input id="c-token" type="password" required autocomplete="off" value="' + esc(config ? config.token : '') + '">' +
+      '<div class="campo"><label for="c-url">Indirizzo dell\'app web (finisce con /exec)</label>' +
+      '<input id="c-url" type="url" inputmode="url" required placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(config ? config.url : '') + '"></div>' +
+      '<div class="campo"><label for="c-token">Chiave dell\'app</label>' +
+      '<input id="c-token" type="password" required autocomplete="off" value="' + esc(config ? config.token : '') + '"></div>' +
       '<div class="errore-campo" id="c-errore"></div>' +
-      '<div class="azioni" style="margin-top:16px"><button class="bottone pieno" id="c-invia">Collega</button></div>' +
-      '</form></div>';
+      '<div class="azioni"><button class="bottone pieno" id="c-invia">Collega</button></div>' +
+      '</form>';
     $('f-config').onsubmit = function (ev) {
       ev.preventDefault();
       var nuova = { url: $('c-url').value.trim(), token: $('c-token').value.trim() };
@@ -361,37 +424,50 @@
     var scarsi = dati.Articoli.filter(sottoScorta);
     vista.innerHTML =
       '<div class="griglia">' +
-      '<a class="riquadro" href="#/clienti"><b>' + dati.Clienti.length + '</b><small>Clienti</small></a>' +
-      '<a class="riquadro" href="#/articoli"><b>' + dati.Articoli.length + '</b><small>Articoli a magazzino</small></a>' +
+      '<a class="riquadro primario" href="#/clienti">' + icona('persone') + '<b>' + dati.Clienti.length + '</b><small>Clienti</small></a>' +
+      '<a class="riquadro terziario" href="#/articoli">' + icona('scatola') + '<b>' + dati.Articoli.length + '</b><small>Articoli a magazzino</small></a>' +
       '</div>' +
-      '<div class="azioni">' +
-      '<a class="bottone pieno" href="#/clienti/nuovo">+ Cliente</a>' +
-      '<a class="bottone pieno" href="#/articoli/nuovo">+ Articolo</a>' +
+      '<div class="griglia">' +
+      '<a class="bottone pieno alto" href="#/clienti/nuovo">' + icona('piu', 18) + 'Nuovo cliente</a>' +
+      '<a class="bottone tonale alto" href="#/articoli/nuovo">' + icona('piu', 18) + 'Nuovo articolo</a>' +
       '</div>' +
       (scarsi.length
-        ? '<div class="carta"><h2>Sotto scorta minima</h2><ul class="elenco">' + scarsi.slice(0, 5).map(rigaArticolo).join('') + '</ul></div>'
+        ? '<div class="carta"><h2 class="grande">Sotto scorta minima<span class="conteggio">' + scarsi.length + '</span></h2>' +
+          '<ul class="elenco">' + scarsi.slice(0, 5).map(rigaScorta).join('') + '</ul></div>'
         : '') +
-      '<div class="carta"><h2>In arrivo</h2><p class="nota">Spesa e incasso rapido, preventivi, rapporti di lavoro e fatture arriveranno con le prossime fasi.</p></div>';
+      '<div class="carta contorno"><h2 class="grande">In arrivo</h2><p class="nota">Spesa e incasso rapido, preventivi, rapporti di lavoro e fatture arriveranno con le prossime fasi.</p></div>';
   }
 
   function rigaCliente(c) {
     var sotto = [c.citta, c.telefono].filter(Boolean).join(' · ');
-    return '<li><a href="#/clienti/' + esc(c.id) + '"><div class="principale"><b>' + esc(nomeCliente(c)) +
+    return '<li><a href="#/clienti/' + esc(c.id) + '">' + avatar(c) +
+      '<div class="principale"><b>' + esc(nomeCliente(c)) + '</b><small>' + esc(sotto) + '</small></div>' +
       (c.tipo === 'azienda' ? '<span class="etichetta">' + (c.intermediario ? 'Intermediario' : 'Azienda') + '</span>' : '') +
-      '</b><small>' + esc(sotto) + '</small></div></a></li>';
+      '</a></li>';
+  }
+
+  /** Il campo di ricerca e i filtri in cima agli elenchi. */
+  function htmlRicerca(etichetta, segnaposto, testo) {
+    return '<label class="ricerca">' + icona('cerca') + '<input id="cerca" type="search" aria-label="' + esc(etichetta) +
+      '" placeholder="' + esc(segnaposto) + '" value="' + esc(testo) + '"></label>';
+  }
+
+  function htmlFiltro(attributo, valore, nome, attivo) {
+    return '<button ' + attributo + '="' + esc(valore) + '"' + (attivo ? ' class="attivo" aria-pressed="true"' : ' aria-pressed="false"') + '>' +
+      (attivo ? icona('spunta', 18) : '') + esc(nome) + '</button>';
   }
 
   function vistaClienti() {
     intestazione('Clienti');
     var f = filtro.clienti;
     vista.innerHTML =
-      '<input class="cerca" id="cerca" type="search" placeholder="Cerca per nome, città, telefono…" value="' + esc(f.testo) + '">' +
+      htmlRicerca('Cerca clienti', 'Cerca per nome, città, telefono…', f.testo) +
       '<div class="filtri" id="filtri">' +
       [['', 'Tutti'], ['privato', 'Privati'], ['azienda', 'Aziende']].map(function (o) {
-        return '<button data-tipo="' + o[0] + '"' + (f.tipo === o[0] ? ' class="attivo"' : '') + '>' + o[1] + '</button>';
+        return htmlFiltro('data-tipo', o[0], o[1], f.tipo === o[0]);
       }).join('') + '</div>' +
       '<ul class="elenco" id="elenco"></ul>' +
-      '<a class="fab" href="#/clienti/nuovo" aria-label="Nuovo cliente">+</a>';
+      '<a class="fab" href="#/clienti/nuovo">' + icona('piu') + 'Nuovo cliente</a>';
 
     function riempi() {
       var q = norm(f.testo);
@@ -430,40 +506,60 @@
   function vistaCliente(id) {
     var c = dati.Clienti.find(function (x) { return x.id === id; });
     if (!c) { location.hash = '#/clienti'; return; }
-    intestazione(nomeCliente(c), '#/clienti');
+    intestazione(nomeCliente(c), '#/clienti', {
+      titoloNascosto: true,
+      azioni: pulsanteModifica('#/clienti/' + c.id + '/modifica')
+    });
     var indirizzo = [[c.indirizzo, c.civico].filter(Boolean).join(' '), [c.cap, c.citta, c.provincia ? '(' + c.provincia + ')' : ''].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     var tel = c.telefono || c.telefono_referente;
+    var contatti = rigaContatto('telefono', c.telefono, 'Telefono') + rigaContatto('posta', c.email, 'Email') +
+      rigaContatto('mappa', indirizzo, 'Indirizzo') + rigaContatto('persona', c.referente, 'Referente') +
+      rigaContatto('telefono', c.telefono_referente, 'Telefono referente') +
+      rigaContatto('posta', c.email_referente, 'Email referente');
+    var fattura = rigaDato('Codice fiscale', c.codice_fiscale) + rigaDato('Partita IVA', c.partita_iva) +
+      rigaDato('Codice SDI', c.codice_sdi) + rigaDato('PEC', c.pec);
     vista.innerHTML =
-      '<div class="azioni">' +
-      (tel ? '<a class="bottone" href="tel:' + esc(telPulito(tel)) + '">Chiama</a>' +
-        '<a class="bottone" href="' + esc(linkWhatsApp(tel)) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-      (c.email ? '<a class="bottone" href="mailto:' + esc(c.email) + '">Email</a>' : '') +
-      (indirizzo ? '<a class="bottone" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(indirizzo) + '" target="_blank" rel="noopener">Mappa</a>' : '') +
+      '<div class="testata">' + avatar(c, 'grande') + '<div><h2>' + esc(nomeCliente(c)) + '</h2><div class="etichette">' +
+      '<span class="etichetta">' + (c.tipo === 'azienda' ? 'Azienda' : 'Privato') + '</span>' +
+      (c.tipo === 'azienda' && c.intermediario ? '<span class="etichetta">Intermediario</span>' : '') +
+      '</div></div></div>' +
+      '<div class="scorciatoie">' +
+      (tel ? scorciatoia('telefono', 'Chiama', 'tel:' + telPulito(tel)) +
+        scorciatoia('chat', 'WhatsApp', linkWhatsApp(tel), true) : '') +
+      (c.email ? scorciatoia('posta', 'Email', 'mailto:' + c.email) : '') +
+      (indirizzo ? scorciatoia('mappa', 'Mappa', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(indirizzo), true) : '') +
       '</div>' +
-      '<div class="carta"><h2>Contatti</h2><dl class="dati">' +
-      rigaDato('Tipo', c.tipo === 'azienda' ? (c.intermediario ? 'Azienda, intermediario' : 'Azienda') : 'Privato') +
-      rigaDato('Telefono', c.telefono) + rigaDato('Email', c.email) + rigaDato('Indirizzo', indirizzo) +
-      rigaDato('Referente', c.referente) + rigaDato('Tel. referente', c.telefono_referente) +
-      rigaDato('Email referente', c.email_referente) +
-      '</dl></div>' +
-      '<div class="carta"><h2>Dati per la fattura</h2><dl class="dati">' +
-      (rigaDato('Codice fiscale', c.codice_fiscale) + rigaDato('Partita IVA', c.partita_iva) +
-        rigaDato('Codice SDI', c.codice_sdi) + rigaDato('PEC', c.pec) || '<dd class="nota" style="grid-column:1/-1">Ancora da compilare.</dd>') +
-      '</dl></div>' +
-      (c.note ? '<div class="carta"><h2>Note</h2><p style="margin:0;white-space:pre-wrap">' + esc(c.note) + '</p></div>' : '') +
-      '<div class="azioni"><a class="bottone pieno" href="#/clienti/' + esc(c.id) + '/modifica">Modifica</a></div>';
+      '<div class="carta"><h2>Contatti</h2>' +
+      (contatti ? '<ul class="righe">' + contatti + '</ul>' : '<p class="nota">Ancora da compilare.</p>') + '</div>' +
+      '<div class="carta"><h2>Dati per la fattura</h2>' +
+      (fattura ? '<dl class="dati">' + fattura + '</dl>' : '<p class="nota">Ancora da compilare.</p>') + '</div>' +
+      (c.note ? '<div class="carta"><h2>Note</h2><p class="testo-libero">' + esc(c.note) + '</p></div>' : '');
+  }
+
+  /** Pulsante rotondo con l'icona e il nome sotto (Chiama, WhatsApp, …). */
+  function scorciatoia(segno, nome, href, fuori) {
+    return '<a href="' + esc(href) + '"' + (fuori ? ' target="_blank" rel="noopener"' : '') + '>' +
+      '<span class="cerchio">' + icona(segno) + '</span>' + esc(nome) + '</a>';
+  }
+
+  /** Riga con icona, valore e sotto il nome del dato. Vuota se il valore manca. */
+  function rigaContatto(segno, valore, nome) {
+    if (vuota(valore)) return '';
+    return '<li>' + icona(segno) + '<div class="principale">' + esc(valore) + '<small>' + esc(nome) + '</small></div></li>';
   }
 
   function vistaModulo(opz) {
     var nuovo = !opz.record;
     var r = opz.record || opz.predefinito;
-    intestazione(nuovo ? opz.titoloNuovo : 'Modifica', opz.indietro);
+    // "Salva" sta nella barra in alto: resta a portata di dito anche con la tastiera aperta.
+    intestazione(nuovo ? opz.titoloNuovo : 'Modifica', opz.indietro, {
+      azioni: '<button class="bottone pieno" type="submit" form="modulo">Salva</button>'
+    });
     vista.innerHTML = '<form id="modulo" novalidate>' + htmlModulo(opz.campi, r) +
-      '<div class="errore-campo" id="m-errore"></div>' +
-      '<div class="azioni" style="margin-top:18px">' +
-      '<button class="bottone pieno" type="submit">Salva</button>' +
-      (nuovo ? '' : '<button class="bottone pericolo" type="button" id="elimina">Elimina</button>') +
-      '</div></form>';
+      '<div class="errore-campo" id="m-errore" role="alert"></div>' +
+      (nuovo ? '' : '<div class="azioni"><button class="bottone pericolo" type="button" id="elimina">' +
+        icona('cestino', 18) + 'Elimina</button></div>') +
+      '</form>';
     var form = $('modulo');
 
     function mostraSolo() {
@@ -473,14 +569,18 @@
         el.hidden = !!solo && solo !== tipo;
       });
     }
-    if (form.elements.tipo) form.elements.tipo.onchange = mostraSolo;
+    form.onchange = function (ev) { if (ev.target.name === 'tipo') mostraSolo(); };
     mostraSolo();
 
     form.onsubmit = function (ev) {
       ev.preventDefault();
       var valori = leggiModulo(form, opz.campi);
       var errore = opz.valida(valori);
-      if (errore) { $('m-errore').textContent = errore; return; }
+      if (errore) {
+        $('m-errore').textContent = errore;
+        avviso(errore); // l'errore è in fondo al modulo: l'avviso si vede comunque
+        return;
+      }
       var record = Object.assign({}, r, valori);
       if (nuovo) record.id = nuovoId();
       registra({ op: 'salva', tabella: opz.tabella, record: record });
@@ -526,13 +626,27 @@
     });
   }
 
+  /** Il quadratino con la giacenza: rosso quando l'articolo è sotto la scorta minima. */
+  function htmlQuantita(a) {
+    var g = vuota(a.giacenza) ? '—' : Number(a.giacenza);
+    return '<span class="quantita' + (sottoScorta(a) ? ' bassa' : '') + '" title="Giacenza">' +
+      '<span class="solo-lettori">Giacenza </span>' + esc(g) + '</span>';
+  }
+
   function rigaArticolo(a) {
     var sotto = [a.marca, a.modello, a.categoria].filter(Boolean).join(' · ');
-    var g = a.giacenza === null || a.giacenza === '' || a.giacenza === undefined ? '' : 'Giac. ' + Number(a.giacenza);
-    return '<li><a href="#/articoli/' + esc(a.id) + '"><div class="principale"><b>' + esc(a.descrizione || '(senza descrizione)') +
-      (sottoScorta(a) ? '<span class="etichetta allarme">Scorta bassa</span>' : '') +
-      '</b><small>' + esc(sotto) + '</small></div>' +
-      '<div class="lato">' + esc(euro(a.prezzo_vendita)) + '<small>' + esc(g) + '</small></div></a></li>';
+    return '<li><a href="#/articoli/' + esc(a.id) + '">' + htmlQuantita(a) +
+      '<div class="principale"><b>' + esc(a.descrizione || '(senza descrizione)') + '</b><small>' +
+      (sottoScorta(a) ? '<span class="testo-allarme">Scorta bassa</span>' + (sotto ? ' · ' : '') : '') + esc(sotto) + '</small></div>' +
+      '<div class="lato">' + esc(euro(a.prezzo_vendita)) + '</div></a></li>';
+  }
+
+  /** Riga della Home per gli articoli sotto scorta: dice anche qual è il minimo. */
+  function rigaScorta(a) {
+    var sotto = ['Minimo ' + Number(a.scorta_minima), a.categoria].filter(Boolean).join(' · ');
+    return '<li><a href="#/articoli/' + esc(a.id) + '">' + htmlQuantita(a) +
+      '<div class="principale"><b>' + esc(a.descrizione || '(senza descrizione)') + '</b><small>' + esc(sotto) + '</small></div>' +
+      '<span class="freccia">' + icona('freccia') + '</span></a></li>';
   }
 
   function vistaArticoli() {
@@ -540,13 +654,13 @@
     var f = filtro.articoli;
     var categorie = valoriElenco('categoria');
     vista.innerHTML =
-      '<input class="cerca" id="cerca" type="search" placeholder="Cerca per descrizione, marca, modello…" value="' + esc(f.testo) + '">' +
-      '<div class="filtri" id="filtri"><button data-cat=""' + (f.categoria ? '' : ' class="attivo"') + '>Tutte</button>' +
+      htmlRicerca('Cerca articoli', 'Cerca per descrizione, marca…', f.testo) +
+      '<div class="filtri" id="filtri">' + htmlFiltro('data-cat', '', 'Tutte', !f.categoria) +
       categorie.map(function (c) {
-        return '<button data-cat="' + esc(c) + '"' + (f.categoria === c ? ' class="attivo"' : '') + '>' + esc(c) + '</button>';
+        return htmlFiltro('data-cat', c, c, f.categoria === c);
       }).join('') + '</div>' +
       '<ul class="elenco" id="elenco"></ul>' +
-      '<a class="fab" href="#/articoli/nuovo" aria-label="Nuovo articolo">+</a>';
+      '<a class="fab" href="#/articoli/nuovo">' + icona('piu') + 'Nuovo articolo</a>';
 
     function riempi() {
       var q = norm(f.testo);
@@ -573,26 +687,31 @@
   function vistaArticolo(id) {
     var a = dati.Articoli.find(function (x) { return x.id === id; });
     if (!a) { location.hash = '#/articoli'; return; }
-    intestazione(a.descrizione || 'Articolo', '#/articoli');
+    intestazione(a.descrizione || 'Articolo', '#/articoli', {
+      titoloNascosto: true,
+      azioni: pulsanteModifica('#/articoli/' + a.id + '/modifica')
+    });
     var margine = a.prezzo_vendita !== null && a.prezzo_vendita !== '' && a.costo_acquisto !== null && a.costo_acquisto !== ''
       ? Number(a.prezzo_vendita) - Number(a.costo_acquisto) : null;
-    vista.innerHTML =
-      '<div class="griglia">' +
-      '<div class="riquadro"><b>' + esc(euro(a.prezzo_vendita) || '—') + '</b><small>Prezzo di vendita</small></div>' +
-      '<div class="riquadro"><b>' + esc(a.giacenza === null || a.giacenza === '' || a.giacenza === undefined ? '—' : Number(a.giacenza)) + '</b><small>Giacenza' +
-      (sottoScorta(a) ? ' · scorta bassa' : '') + '</small></div>' +
-      '</div>' +
-      '<div class="carta"><h2>Articolo</h2><dl class="dati">' +
-      rigaDato('Marca', a.marca) + rigaDato('Modello', a.modello) + rigaDato('Specifiche', a.specifiche) + rigaDato('Colore', a.colore) +
-      rigaDato('Categoria', [a.categoria, a.sottocategoria, a.tipologia].filter(Boolean).join(' › ')) +
-      '</dl></div>' +
-      '<div class="carta"><h2>Costi</h2><dl class="dati">' +
-      rigaDato('Costo di acquisto', euro(a.costo_acquisto)) + rigaDato('Margine', margine === null ? '' : euro(margine)) +
+    var scheda = rigaDato('Marca', a.marca) + rigaDato('Modello', a.modello) + rigaDato('Specifiche', a.specifiche) + rigaDato('Colore', a.colore) +
+      rigaDato('Categoria', [a.categoria, a.sottocategoria, a.tipologia].filter(Boolean).join(' › '));
+    var costi = rigaDato('Costo di acquisto', euro(a.costo_acquisto)) + rigaDato('Margine', margine === null ? '' : euro(margine)) +
       rigaDato('Fornitore', a.fornitore) + rigaDato('Note sul costo', a.note_costo) +
-      rigaDato('Scorta minima', a.scorta_minima === null || a.scorta_minima === undefined ? '' : a.scorta_minima) +
-      '</dl></div>' +
-      (a.note ? '<div class="carta"><h2>Note</h2><p style="margin:0;white-space:pre-wrap">' + esc(a.note) + '</p></div>' : '') +
-      '<div class="azioni"><a class="bottone pieno" href="#/articoli/' + esc(a.id) + '/modifica">Modifica</a></div>';
+      rigaDato('Scorta minima', a.scorta_minima === null || a.scorta_minima === undefined ? '' : a.scorta_minima);
+    vista.innerHTML =
+      '<div class="testata"><div><h2>' + esc(a.descrizione || 'Articolo') + '</h2><div class="etichette">' +
+      (a.categoria ? '<span class="etichetta">' + esc(a.categoria) + '</span>' : '') +
+      (sottoScorta(a) ? '<span class="etichetta allarme">Scorta bassa</span>' : '') +
+      '</div></div></div>' +
+      '<div class="griglia">' +
+      '<div class="riquadro valore primario"><b>' + esc(euro(a.prezzo_vendita) || '—') + '</b><small>Prezzo di vendita</small></div>' +
+      '<div class="riquadro valore ' + (sottoScorta(a) ? 'allarme' : 'terziario') + '"><b>' + esc(vuota(a.giacenza) ? '—' : Number(a.giacenza)) + '</b><small>Giacenza</small></div>' +
+      '</div>' +
+      '<div class="carta"><h2>Articolo</h2>' +
+      (scheda ? '<dl class="dati">' + scheda + '</dl>' : '<p class="nota">Ancora da compilare.</p>') + '</div>' +
+      '<div class="carta"><h2>Costi</h2>' +
+      (costi ? '<dl class="dati">' + costi + '</dl>' : '<p class="nota">Ancora da compilare.</p>') + '</div>' +
+      (a.note ? '<div class="carta"><h2>Note</h2><p class="testo-libero">' + esc(a.note) + '</p></div>' : '');
   }
 
   function vistaModuloArticolo(id) {
@@ -620,12 +739,12 @@
       rigaDato('Ultimo aggiornamento', quando) +
       rigaDato('Modifiche in coda', String(coda.length)) +
       (ultimoErrore ? rigaDato('Ultimo errore', ultimoErrore) : '') +
-      '</dl><div class="azioni" style="margin-top:12px"><button class="bottone pieno" id="aggiorna">Aggiorna adesso</button></div></div>' +
+      '</dl><div class="azioni"><button class="bottone pieno" id="aggiorna">' + icona('aggiorna', 18) + 'Aggiorna adesso</button></div></div>' +
       '<div class="carta"><h2>Collegamento al foglio</h2>' +
       '<p class="nota">Questo dispositivo è collegato al foglio Google. Se cambi la chiave dal menu Gestionale del foglio, ricollega l\'app.</p>' +
-      '<div class="azioni"><button class="bottone" id="ricollega">Ricollega</button>' +
+      '<div class="azioni"><button class="bottone tonale" id="ricollega">Ricollega</button>' +
       '<button class="bottone pericolo" id="scollega">Scollega questo dispositivo</button></div></div>' +
-      '<p class="nota" style="text-align:center">Gestionale Cavenaghi Servizi · versione 0.1</p>';
+      '<p class="nota centrata">Gestionale Cavenaghi Servizi · versione 0.2</p>';
     $('aggiorna').onclick = function () { sincronizza(true); };
     $('ricollega').onclick = function () { vistaConfigurazione(); };
     $('scollega').onclick = function () {
@@ -682,6 +801,9 @@
     if (document.visibilityState === 'visible') sincronizza();
   });
   $('stato-sync').onclick = function () { sincronizza(true); };
+
+  // Icone fisse della pagina (barra in basso, freccia "indietro").
+  document.querySelectorAll('[data-icona]').forEach(function (el) { el.innerHTML = icona(el.dataset.icona); });
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(function () { /* l'app funziona anche senza */ });

@@ -1,6 +1,6 @@
 /* Service worker: tiene in memoria i file dell'app per aprirla senza rete.
  * Cambiare VERSIONE a ogni rilascio per far scaricare i file nuovi. */
-var VERSIONE = 'gc-0.1.0';
+var VERSIONE = 'gc-0.2.0';
 var FILE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {

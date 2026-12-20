@@ -40,6 +40,9 @@ npm run gas:rilascia   # test + push + aggiorna l'app web (l'indirizzo /exec non
   continuano a usare i file vecchi. A ogni modifica del motore cambia `VERSIONE` in `Codice.gs`.
 - L'app parla con il motore con POST `text/plain` (evita il preflight CORS di Apps Script).
 - Tutto il testo che l'utente vede è in italiano; anche nomi di tabelle, colonne e funzioni.
+- Aspetto dell'app: Material Design 3. I colori (chiaro e scuro) sono le variabili in cima a
+  `docs/style.css`; le icone sono disegni SVG nell'elenco `ICONE` di `docs/app.js` (niente emoji,
+  niente caratteri o icone scaricati da internet: l'app deve aprirsi offline).
 
 ## Regole fiscali già decise
 
