@@ -1,0 +1,19 @@
+{
+  "name": "gestionale-cavenaghi",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gestionale Cavenaghi Servizi: app web + Google Apps Script + Google Sheets",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "prova": "node test/server-prova.js",
+    "gas:push": "clasp push -f",
+    "gas:apri": "clasp open-script",
+    "gas:rilascia": "node strumenti/rilascia.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.4.1"
+  }
+}

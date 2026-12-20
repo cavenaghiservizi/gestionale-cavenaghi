@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b5cab">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Gestionale Cavenaghi</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="barra">
+    <button id="indietro" class="icona" aria-label="Indietro" hidden>‹</button>
+    <h1 id="titolo">Gestionale</h1>
+    <button id="stato-sync" class="pillola" aria-live="polite"></button>
+  </header>
+
+  <main id="vista"></main>
+
+  <nav class="schede" id="schede" hidden>
+    <a href="#/home" data-scheda="home"><span>🏠</span>Home</a>
+    <a href="#/clienti" data-scheda="clienti"><span>👤</span>Clienti</a>
+    <a href="#/articoli" data-scheda="articoli"><span>📦</span>Magazzino</a>
+    <a href="#/impostazioni" data-scheda="impostazioni"><span>⚙️</span>Altro</a>
+  </nav>
+
+  <div id="avviso" class="avviso" role="status" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

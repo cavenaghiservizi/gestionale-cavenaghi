@@ -1,0 +1,9 @@
+node_modules/
+
+# Collegamento locale al progetto Apps Script e credenziali: mai nel repository
+.clasp.json
+.clasprc.json
+.deployment-id
+creds.json
+client_secret*.json
+.env
