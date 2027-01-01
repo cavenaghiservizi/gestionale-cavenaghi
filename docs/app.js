@@ -357,6 +357,8 @@
     { id: 'note', etichetta: 'Note', tipo: 'area' }
   ];
 
+  var NOTA_IVA = 'Scrivi uno dei due importi: l\'altro si calcola da solo.';
+
   var CAMPI_ARTICOLO = [
     { sezione: 'Articolo' },
     { id: 'descrizione', etichetta: 'Descrizione', obbligatorio: true },
@@ -368,13 +370,20 @@
     { id: 'categoria', etichetta: 'Categoria', elenco: 'categoria' },
     { id: 'sottocategoria', etichetta: 'Sottocategoria', elenco: 'sottocategoria', meta: true },
     { id: 'tipologia', etichetta: 'Tipologia', elenco: 'tipologia', meta: true },
-    { sezione: 'Prezzi e scorte' },
-    { id: 'prezzo_vendita', etichetta: 'Prezzo di vendita (€)', tipo: 'numero', meta: true },
-    { id: 'costo_acquisto', etichetta: 'Costo di acquisto (€)', tipo: 'numero', meta: true },
-    { id: 'giacenza', etichetta: 'Giacenza', tipo: 'numero', meta: true },
-    { id: 'scorta_minima', etichetta: 'Scorta minima', tipo: 'numero', meta: true },
+    // Nel foglio resta solo il prezzo con IVA (prezzo_vendita, costo_acquisto). Il campo "IVA esente"
+    // (senzaIvaDi) non si salva: si calcola dall'altro, e scrivendo in uno dei due cambia l'altro.
+    { sezione: 'Prezzo di vendita', nota: NOTA_IVA },
+    { id: 'prezzo_vendita_senza_iva', etichetta: 'IVA esente (€)', tipo: 'numero', meta: true, senzaIvaDi: 'prezzo_vendita' },
+    { id: 'prezzo_vendita', etichetta: 'IVA 22% (€)', tipo: 'numero', meta: true },
+    { sezione: 'Costo di acquisto', nota: NOTA_IVA },
+    { id: 'costo_acquisto_senza_iva', etichetta: 'IVA esente (€)', tipo: 'numero', meta: true, senzaIvaDi: 'costo_acquisto' },
+    { id: 'costo_acquisto', etichetta: 'IVA 22% (€)', tipo: 'numero', meta: true },
     { id: 'fornitore', etichetta: 'Fornitore', elenco: 'fornitore' },
     { id: 'note_costo', etichetta: 'Note sul costo' },
+    { sezione: 'Scorte' },
+    { id: 'giacenza', etichetta: 'Giacenza', tipo: 'numero', meta: true },
+    { id: 'scorta_minima', etichetta: 'Scorta minima', tipo: 'numero', meta: true },
+    { sezione: 'Altro' },
     { id: 'note', etichetta: 'Note', tipo: 'area' }
   ];
 
@@ -402,8 +411,13 @@
     return nome === 'categoria_conti' ? unici : unici.sort(function (a, b) { return a.localeCompare(b, 'it'); });
   }
 
+  /** Importo da mettere in un campo numerico: due decimali, vuoto se manca. */
+  function importoCampo(n) {
+    return n === null || n === undefined || n === '' ? '' : Number(n).toFixed(2);
+  }
+
   function htmlCampo(c, r) {
-    var v = r[c.id];
+    var v = c.senzaIvaDi ? importoCampo(Calcoli.senzaIva(r[c.senzaIvaDi])) : r[c.id];
     var attr = ' id="f-' + c.id + '" name="' + c.id + '"';
     var corpo;
     if (c.tipo === 'scelta') {
@@ -421,7 +435,8 @@
     } else if (c.tipo === 'area') {
       corpo = '<textarea' + attr + '>' + esc(v) + '</textarea>';
     } else if (c.tipo === 'numero') {
-      corpo = '<input type="number" step="any" inputmode="decimal"' + attr + ' value="' + esc(v === null ? '' : v) + '">';
+      corpo = '<input type="number" step="any" inputmode="decimal"' + attr +
+        (c.senzaIvaDi ? ' data-senza-iva-di="' + c.senzaIvaDi + '"' : '') + ' value="' + esc(v === null ? '' : v) + '">';
     } else if (c.tipo === 'data') {
       corpo = '<input type="date"' + attr + ' value="' + esc(String(v || '').slice(0, 10)) + '">';
     } else if (c.tipo === 'tendina') {
@@ -454,7 +469,7 @@
       var c = campi[i];
       if (c.sezione) {
         if (aperto) html += '</fieldset>';
-        html += '<fieldset><legend>' + esc(c.sezione) + '</legend>';
+        html += '<fieldset><legend>' + esc(c.sezione) + '</legend>' + (c.nota ? '<p class="nota">' + esc(c.nota) + '</p>' : '');
         aperto = true;
         i++;
       } else if (c.meta && campi[i + 1] && campi[i + 1].meta && (campi[i + 1].solo || '') === (c.solo || '')) {
@@ -471,7 +486,7 @@
   function leggiModulo(form, campi) {
     var o = {};
     campi.forEach(function (c) {
-      if (!c.id) return;
+      if (!c.id || c.senzaIvaDi) return; // i campi "IVA esente" sono solo calcolati: non si salvano
       var el = form.elements[c.id];
       if (!el) return;
       if (c.tipo === 'spunta') o[c.id] = el.checked;
@@ -751,6 +766,17 @@
     form.onchange = function (ev) { if (ev.target.name === 'tipo') mostraSolo(); };
     mostraSolo();
 
+    // Campi collegati "IVA esente" e "IVA 22%": scrivendo in uno si ricalcola l'altro.
+    form.oninput = function (ev) {
+      var campo = ev.target;
+      if (campo.dataset.senzaIvaDi) {
+        form.elements[campo.dataset.senzaIvaDi].value = importoCampo(Calcoli.conIva(campo.value));
+      } else if (campo.name) {
+        var senza = form.querySelector('[data-senza-iva-di="' + campo.name + '"]');
+        if (senza) senza.value = importoCampo(Calcoli.senzaIva(campo.value));
+      }
+    };
+
     form.onsubmit = function (ev) {
       ev.preventDefault();
       var valori = leggiModulo(form, opz.campi);
@@ -879,7 +905,10 @@
       ? Number(a.prezzo_vendita) - Number(a.costo_acquisto) : null;
     var scheda = rigaDato('Marca', a.marca) + rigaDato('Modello', a.modello) + rigaDato('Specifiche', a.specifiche) + rigaDato('Colore', a.colore) +
       rigaDato('Categoria', [a.categoria, a.sottocategoria, a.tipologia].filter(Boolean).join(' › '));
-    var costi = rigaDato('Costo di acquisto', euro(a.costo_acquisto)) + rigaDato('Margine', margine === null ? '' : euro(margine)) +
+    var costi = rigaDato('Prezzo IVA esente', euro(Calcoli.senzaIva(a.prezzo_vendita))) +
+      rigaDato('Prezzo IVA 22%', euro(a.prezzo_vendita)) +
+      rigaDato('Costo IVA esente', euro(Calcoli.senzaIva(a.costo_acquisto))) +
+      rigaDato('Costo IVA 22%', euro(a.costo_acquisto)) + rigaDato('Margine', margine === null ? '' : euro(margine)) +
       rigaDato('Fornitore', a.fornitore) + rigaDato('Note sul costo', a.note_costo) +
       rigaDato('Scorta minima', a.scorta_minima === null || a.scorta_minima === undefined ? '' : a.scorta_minima);
     vista.innerHTML =
@@ -893,7 +922,7 @@
       '</div>' +
       '<div class="carta"><h2>Articolo</h2>' +
       (scheda ? '<dl class="dati">' + scheda + '</dl>' : '<p class="nota">Ancora da compilare.</p>') + '</div>' +
-      '<div class="carta"><h2>Costi</h2>' +
+      '<div class="carta"><h2>Prezzi e costi</h2>' +
       (costi ? '<dl class="dati">' + costi + '</dl>' : '<p class="nota">Ancora da compilare.</p>') + '</div>' +
       (a.note ? '<div class="carta"><h2>Note</h2><p class="testo-libero">' + esc(a.note) + '</p></div>' : '');
   }
@@ -910,6 +939,7 @@
       valida: function (v) {
         if (!v.descrizione) return 'Scrivi la descrizione.';
         if (v.prezzo_vendita !== null && v.prezzo_vendita < 0) return 'Il prezzo non può essere negativo.';
+        if (v.costo_acquisto !== null && v.costo_acquisto < 0) return 'Il costo non può essere negativo.';
         return '';
       }
     });

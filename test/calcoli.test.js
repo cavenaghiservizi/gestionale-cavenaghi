@@ -28,6 +28,33 @@ test('arrotonda e numero', () => {
   assert.strictEqual(C.numero('abc', 0), 0);
 });
 
+test('prezzo senza IVA e con IVA al 22%', () => {
+  assert.strictEqual(C.conIva(10), 12.2);
+  assert.strictEqual(C.conIva(100), 122);
+  assert.strictEqual(C.conIva('8,50'), 10.37);
+  assert.strictEqual(C.senzaIva(12.2), 10);
+  assert.strictEqual(C.senzaIva(122), 100);
+  assert.strictEqual(C.senzaIva(15), 12.3);
+  assert.strictEqual(C.senzaIva('17'), 13.93);
+  // Campo vuoto o testo che non è un numero: l'altro campo resta vuoto.
+  assert.strictEqual(C.conIva(''), null);
+  assert.strictEqual(C.conIva(null), null);
+  assert.strictEqual(C.senzaIva(''), null);
+  assert.strictEqual(C.senzaIva('abc'), null);
+  assert.strictEqual(C.conIva(0), 0);
+  // Un'altra aliquota, se un giorno servisse.
+  assert.strictEqual(C.conIva(100, 10), 110);
+  assert.strictEqual(C.senzaIva(110, 10), 100);
+});
+
+test('IVA: il prezzo senza IVA scritto a mano si ritrova riaprendo l\'articolo', () => {
+  // Nel foglio resta solo il prezzo con IVA: quello senza IVA si ricalcola ogni volta.
+  for (let centesimi = 0; centesimi <= 50000; centesimi++) {
+    const senza = centesimi / 100;
+    assert.strictEqual(C.senzaIva(C.conIva(senza)), senza);
+  }
+});
+
 test('date', () => {
   assert.strictEqual(C.dataItaliana('2027-01-05'), '05/01/2027');
   assert.strictEqual(C.dataItaliana('2027-01-05T10:30:00'), '05/01/2027');

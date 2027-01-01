@@ -63,6 +63,10 @@ npm run gas:rilascia   # test + push + aggiorna l'app web (l'indirizzo /exec non
 ## Regole fiscali già decise
 
 - Forfettario: niente IVA sui documenti, il prezzo di vendita è quello finale.
+- Articoli: `prezzo_vendita` e `costo_acquisto` sono gli importi con l'IVA al 22% compresa (quello che paga
+  il cliente e quello che paga Marcos). Nella scheda dell'articolo ci sono due campi collegati, "IVA esente" e
+  "IVA 22%": scrivendo in uno si calcola l'altro (`conIva`, `senzaIva` in `calcoli.js`). Nel foglio si salva
+  solo quello con IVA; quello senza IVA si ricalcola ogni volta, non ha una colonna.
 - Rivalsa INPS 4% solo per i clienti azienda (da confermare col commercialista).
 - Bollo da 2 € sopra 77,47 €, anche nei rapporti per gli intermediari.
 - Prezzo per gli intermediari (ditte che passano il lavoro) deciso caso per caso.

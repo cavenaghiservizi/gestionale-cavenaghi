@@ -82,6 +82,25 @@
     };
   }
 
+  /* ---------------- IVA sui prezzi degli articoli ---------------- */
+
+  /** Aliquota usata quando non se ne indica un'altra. */
+  var ALIQUOTA_IVA = 22;
+
+  /** Prezzo senza IVA → prezzo con l'IVA compresa (10 → 12,20). Vuoto o non numero → null. */
+  function conIva(senza, aliquota) {
+    var n = numero(senza, null);
+    if (n === null) return null;
+    return arrotonda(n * (1 + numero(aliquota, ALIQUOTA_IVA) / 100));
+  }
+
+  /** Prezzo con l'IVA compresa → prezzo senza IVA (12,20 → 10). Vuoto o non numero → null. */
+  function senzaIva(con, aliquota) {
+    var n = numero(con, null);
+    if (n === null) return null;
+    return arrotonda(n / (1 + numero(aliquota, ALIQUOTA_IVA) / 100));
+  }
+
   /* ---------------- Numerazione ---------------- */
 
   /** "FPR 12/27" oppure "12/27" → { n: 12, anno: 27 } */
@@ -536,6 +555,7 @@
   return {
     arrotonda: arrotonda, numero: numero, dataItaliana: dataItaliana, aggiungiGiorni: aggiungiGiorni,
     importoRiga: importoRiga, bolloDovuto: bolloDovuto, totali: totali,
+    ALIQUOTA_IVA: ALIQUOTA_IVA, conIva: conIva, senzaIva: senzaIva,
     leggiNumero: leggiNumero, prossimoPreventivo: prossimoPreventivo, pesoNumero: pesoNumero,
     PAGAMENTI: PAGAMENTI, nomePagamento: nomePagamento,
     DICITURA_FORFETTARIO: DICITURA_FORFETTARIO, DICITURA_BOLLO: DICITURA_BOLLO, TESTO_REGIME: TESTO_REGIME,
