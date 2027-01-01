@@ -26,11 +26,20 @@
     <a href="#/home" data-scheda="home"><span class="segno" data-icona="home"></span>Home</a>
     <a href="#/clienti" data-scheda="clienti"><span class="segno" data-icona="persone"></span>Clienti</a>
     <a href="#/articoli" data-scheda="articoli"><span class="segno" data-icona="scatola"></span>Magazzino</a>
+    <a href="#/documenti" data-scheda="documenti"><span class="segno" data-icona="documento"></span>Documenti</a>
     <a href="#/impostazioni" data-scheda="impostazioni"><span class="segno" data-icona="altro"></span>Altro</a>
   </nav>
 
   <div id="avviso" class="avviso" role="status" hidden></div>
 
+  <!-- Finestra per le scelte (cliente, articolo) e le conferme. -->
+  <dialog id="finestra" class="finestra"></dialog>
+
+  <!-- Foglio dei documenti: sullo schermo non si vede, compare solo in stampa. -->
+  <section id="stampa" aria-hidden="true"></section>
+
+  <script src="calcoli.js"></script>
+  <script src="dati-utili.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

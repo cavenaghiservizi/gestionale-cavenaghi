@@ -15,11 +15,12 @@ Questo repository contiene solo codice: nessun dato dei clienti e nessuna chiave
 |---|---|---|
 | 1 | Foglio ordinato: backup, nuove schede, importazione dati | fatto |
 | 2 | App base: clienti e magazzino, anche offline | fatto |
-| 3 | Spesa e incasso rapido | da fare |
-| 4 | Preventivi | da fare |
-| 5 | Rapporti di lavoro | da fare |
-| 6 | Fatture con XML | da fare |
+| 3 | Spesa e incasso rapido, conti dell'anno e limite del forfettario | fatto |
+| 4 | Preventivi (voci dal magazzino, stampa o PDF, da preventivo a fattura) | fatto |
+| 5 | Rapporti di lavoro con firma del cliente | da fare |
+| 6 | Fatture con XML da caricare su "Fatture e Corrispettivi" | fatto |
 | 7 | Invio fatture con Openapi | da fare |
+| – | Utili: frequenze SAT e DTT, puntamento della parabola, canali e LNB | fatto |
 
 ## Installazione
 
@@ -30,7 +31,7 @@ Questo repository contiene solo codice: nessun dato dei clienti e nessuna chiave
 
 ```
 npm install
-npm test               # test del motore su un finto foglio Google
+npm test               # test del motore (su un finto foglio Google) e dei calcoli dell'app
 npm run prova          # app + finto foglio su http://localhost:8765
 npm run gas:rilascia   # test, clasp push e aggiornamento dell'app web
 ```

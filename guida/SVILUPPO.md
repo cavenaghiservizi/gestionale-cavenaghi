@@ -119,7 +119,8 @@ Se aprendo l'indirizzo `/exec` nel browser non vedi `{"ok":true,…}`, apri nell
 2. Provala in locale: `npm run prova`, poi apri <http://localhost:8765> e usa indirizzo e
    chiave stampati nel terminale. Qui i dati sono finti, non tocchi il foglio vero.
 3. Pubblica il motore: `npm run gas:rilascia` (fa i test, carica il codice e aggiorna l'app web).
-4. Se sono cambiate le schede: nel foglio **Gestionale → Installa o aggiorna**.
+4. Se sono cambiate le schede non devi fare niente: si aggiornano da sole la prima volta che apri l'app.
+   (Se preferisci, puoi sempre lanciare dal foglio **Gestionale → Installa o aggiorna**.)
 5. Salva su GitHub: chiedi a Claude Code "fai il commit e il push". L'app sul telefono si
    aggiorna da sola quando il codice arriva sul ramo `main`.
 

@@ -8,17 +8,21 @@ Rispondi sempre in italiano e spiega i passaggi in modo semplice: Marcos non è 
 - **Dati:** il foglio Google "Gestionale Cavenaghi Servizi". Ogni tabella è una scheda
   (Clienti, Articoli, Rapporti, Fatture, PrimaNota, …) con la colonna `id` per prima.
 - **Motore:** `apps-script/Codice.gs`, script legato al foglio. Crea le schede (`installa`),
-  fa il backup notturno e risponde all'app con `doPost` (azioni `ping`, `leggi`, `scrivi`),
-  protetto da una chiave salvata nelle proprietà dello script.
+  fa il backup notturno e risponde all'app con `doPost` (azioni `ping`, `leggi`, `scrivi`,
+  `numera`), protetto da una chiave salvata nelle proprietà dello script.
 - **App:** `docs/`, web app installabile in JavaScript semplice, senza framework e senza
   compilazione. Tiene i dati in `localStorage` e mette in coda le modifiche fatte offline.
   La cartella si chiama `docs/` perché è quella che GitHub Pages pubblica.
+  - `docs/app.js`: schermate e sincronizzazione.
+  - `docs/calcoli.js`: funzioni pure (totali, bollo, rivalsa, fattura elettronica XML, conti,
+    puntamento parabola, LNB, canali). Non tocca né la pagina né la rete: si prova in `test/calcoli.test.js`.
+  - `docs/dati-utili.js`: tabelle delle frequenze SAT e DTT della sezione Utili (si aggiornano qui).
 - **Guide:** `guida/` (installazione e ambiente di sviluppo).
 
 ## Comandi
 
 ```
-npm test               # test del motore su un finto foglio Google (test/finto-google.js)
+npm test               # test del motore su un finto foglio Google (test/finto-google.js) e dei calcoli dell'app
 npm run prova          # app + finto foglio su http://localhost:8765, stampa la chiave di prova
 npm run gas:push       # carica apps-script/ nel progetto Apps Script (clasp)
 npm run gas:rilascia   # test + push + aggiorna l'app web (l'indirizzo /exec non cambia)
@@ -33,7 +37,14 @@ npm run gas:rilascia   # test + push + aggiorna l'app web (l'indirizzo /exec non
   Marcos lo abbia chiesto: sovrascrive il codice che gira sul foglio vero.
 - Una nuova tabella o colonna si aggiunge in `SCHEMA` dentro `Codice.gs`; `installa` aggiunge
   le colonne mancanti senza toccare i dati. Non rinominare né togliere colonne esistenti.
-  Dopo il rilascio Marcos deve lanciare dal foglio **Gestionale → Installa o aggiorna**.
+  Dopo il rilascio le schede si aggiornano da sole alla prima chiamata dell'app
+  (`aggiornaSchemaSeServe_`); **Gestionale → Installa o aggiorna** dal foglio resta come alternativa.
+- Se l'app ha bisogno di un motore più nuovo, alza `MOTORE_MINIMO` in `docs/app.js`: finché il
+  motore è vecchio le sezioni nuove mostrano "Serve aggiornare il motore".
+- Il numero delle fatture lo assegna solo il motore (azione `numera`, sotto blocco): l'app non può
+  scrivere `numero` e `anno` di `Fatture` (`CAMPI_RISERVATI`) né eliminare una fattura numerata.
+  Una fattura senza numero è una bozza. I preventivi invece si numerano nell'app, anche offline.
+- Ogni calcolo nuovo dell'app va in `docs/calcoli.js` con il suo test, non dentro `app.js`.
 - Le funzioni di `Codice.gs` che finiscono con `_` usano i servizi Google; quelle senza sono
   pure e si provano in `test/`. Ogni modifica al motore va accompagnata da un test.
 - A ogni modifica dell'app cambia `VERSIONE` in `docs/sw.js`, altrimenti i telefoni
@@ -51,8 +62,13 @@ npm run gas:rilascia   # test + push + aggiorna l'app web (l'indirizzo /exec non
 - Bollo da 2 € sopra 77,47 €, anche nei rapporti per gli intermediari.
 - Prezzo per gli intermediari (ditte che passano il lavoro) deciso caso per caso.
 - Fatture: prima XML da caricare a mano su "Fatture e Corrispettivi", poi invio con Openapi.
-  Modello: regime RF19, natura N2.2, numerazione "FPR n/aa".
+  Modello: regime RF19, natura N2.2, numerazione "FPR n/aa". La rivalsa va nell'XML come cassa
+  TC22, il bollo addebitato come riga N2.2 più `DatiBollo`. L'XML va controllato con lo schema
+  ufficiale FatturaPA 1.2.3 quando si cambia `fatturaXml`.
+- Limiti del forfettario: sono impostazioni (`soglia_iva` 85.000, `soglia_redditi` 100.000 dal 2027,
+  da confermare col commercialista), non numeri fissi nel codice. Conta quello che si incassa nell'anno.
 
 ## Piano
 
-Vedi la tabella in `README.md`. Prossima fase: spesa e incasso rapido (tabella `PrimaNota`).
+Vedi la tabella in `README.md`. Fatte le fasi 1–4 e 6 e la sezione Utili.
+Prossime: rapporti di lavoro con firma (fase 5) e invio delle fatture con Openapi (fase 7).
