@@ -13,7 +13,7 @@
  *  - assegna il numero alle fatture, uno alla volta, così non nascono doppioni.
  */
 
-var VERSIONE = '0.2.0';
+var VERSIONE = '0.2.1';
 var CARTELLA_BACKUP = 'Gestionale Cavenaghi - Backup';
 var BACKUP_DA_TENERE = 30;
 var FUSO = 'Europe/Rome';
@@ -116,7 +116,13 @@ var IMPOSTAZIONI_INIZIALI = [
   ['tariffa_oraria', '', 'Prezzo di un\'ora di manodopera'],
   ['validita_preventivo_giorni', '30', 'Per quanti giorni vale un preventivo'],
   ['giorni_pagamento', '30', 'Giorni per la scadenza delle fatture'],
-  ['note_preventivo', '', 'Testo in fondo a ogni preventivo'],
+  ['note_preventivo', 'Garanzia: 2 anni su installazione, come da legge per materiali\n' +
+    'La quotazione della manodopera è stimata sulla base di canalizzazioni e passaggi cavi esistenti completamente liberi e fruibili.\n' +
+    'Sono esclusi interventi elettrici sulla rete 230V e opere di ripristino edile.\n' +
+    '!Eventuali ostruzioni, modifiche strutturali o opere murarie verranno fatturati a consuntivo da uno esterno, previo accordo con il cliente',
+    'Note in fondo a ogni preventivo, una per riga; la riga che comincia con ! è stampata in rosso'],
+  ['sito_web', '', 'Stampato nell\'intestazione dei documenti'],
+  ['codice_sdi', '', 'Il tuo codice destinatario, stampato nell\'intestazione dei preventivi'],
   ['soglia_iva', '85000', 'Ricavi dell\'anno oltre i quali si deve applicare l\'IVA'],
   ['soglia_redditi', '100000', 'Ricavi dell\'anno oltre i quali si esce dal forfettario'],
   ['coefficiente_redditivita', '', 'Percentuale del codice ATECO (la dice il commercialista)'],

@@ -51,6 +51,11 @@ npm run gas:rilascia   # test + push + aggiorna l'app web (l'indirizzo /exec non
   continuano a usare i file vecchi. A ogni modifica del motore cambia `VERSIONE` in `Codice.gs`.
 - L'app parla con il motore con POST `text/plain` (evita il preflight CORS di Apps Script).
 - Tutto il testo che l'utente vede è in italiano; anche nomi di tabelle, colonne e funzioni.
+- Stampa di preventivi e fatture (`stampaDocumento` in `docs/app.js`, regole `@media print` in fondo a
+  `docs/style.css`): segue i modelli di carta di Marcos, cioè preventivo con titoli rossi e logo, fattura
+  come la copia di cortesia che ha sempre mandato ai clienti. Il logo è `docs/icons/logo-documenti.jpg`.
+  I dati della ditta e le note del preventivo arrivano dalle impostazioni, mai dal codice. Niente colonna
+  IVA sui preventivi. I modelli originali (con dati veri) non vanno nel repository.
 - Aspetto dell'app: Material Design 3. I colori (chiaro e scuro) sono le variabili in cima a
   `docs/style.css`; le icone sono disegni SVG nell'elenco `ICONE` di `docs/app.js` (niente emoji,
   niente caratteri o icone scaricati da internet: l'app deve aprirsi offline).

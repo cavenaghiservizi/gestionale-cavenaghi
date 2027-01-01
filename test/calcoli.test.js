@@ -123,7 +123,7 @@ test('fattura elettronica: azienda con rivalsa, sconto e bollo', () => {
   assert.match(xml, /<Descrizione>Installazione antenna - tetto<\/Descrizione><Quantita>1.50<\/Quantita><PrezzoUnitario>35.00<\/PrezzoUnitario><PrezzoTotale>52.50<\/PrezzoTotale>/);
   assert.match(xml, /<ScontoMaggiorazione><Tipo>SC<\/Tipo><Percentuale>10.00<\/Percentuale><\/ScontoMaggiorazione><PrezzoTotale>12.96<\/PrezzoTotale>/);
   assert.strictEqual((xml.match(/<DettaglioLinee>/g) || []).length, 4, 'tre voci più il bollo');
-  assert.match(xml, /<NumeroLinea>4<\/NumeroLinea><Descrizione>Imposta di bollo<\/Descrizione><Quantita>1.00<\/Quantita><PrezzoUnitario>2.00<\/PrezzoUnitario><PrezzoTotale>2.00<\/PrezzoTotale><AliquotaIVA>0.00<\/AliquotaIVA><Natura>N2.2<\/Natura>/);
+  assert.match(xml, /<NumeroLinea>4<\/NumeroLinea><Descrizione>Marca da bollo<\/Descrizione><Quantita>1.00<\/Quantita><PrezzoUnitario>2.00<\/PrezzoUnitario><PrezzoTotale>2.00<\/PrezzoTotale><AliquotaIVA>0.00<\/AliquotaIVA><Natura>N2.2<\/Natura>/);
   assert.match(xml, /<DatiRiepilogo><AliquotaIVA>0.00<\/AliquotaIVA><Natura>N2.2<\/Natura><ImponibileImporto>132.48<\/ImponibileImporto><Imposta>0.00<\/Imposta>/);
   assert.match(xml, /<ModalitaPagamento>MP05<\/ModalitaPagamento><DataScadenzaPagamento>2027-02-14<\/DataScadenzaPagamento><ImportoPagamento>132.48<\/ImportoPagamento><IBAN>IT60X0542811101000000123456<\/IBAN>/);
   // Ogni causale sta nei 200 caratteri ammessi.
@@ -151,6 +151,22 @@ test('fattura elettronica: bollo dovuto ma non addebitato al cliente', () => {
   assert.strictEqual((xml.match(/<DettaglioLinee>/g) || []).length, 1);
   assert.match(xml, /<ImportoTotaleDocumento>200.00<\/ImportoTotaleDocumento>/);
   assert.match(xml, /<ImponibileImporto>200.00<\/ImponibileImporto>/);
+});
+
+test('stampa: note del preventivo, causale e bollo da dichiarare', () => {
+  assert.deepStrictEqual(C.righeNote('- Garanzia: 2 anni\n\n  Sono esclusi i lavori elettrici \n!- Le opere murarie sono a parte'), [
+    { testo: 'Garanzia: 2 anni', evidenza: false },
+    { testo: 'Sono esclusi i lavori elettrici', evidenza: false },
+    { testo: 'Le opere murarie sono a parte', evidenza: true }
+  ]);
+  assert.deepStrictEqual(C.righeNote(''), []);
+  assert.deepStrictEqual(C.righeNote(null), []);
+  assert.strictEqual(C.causaleFattura('Impianto TV'), 'Impianto TV - ' + C.DICITURA_FORFETTARIO);
+  assert.strictEqual(C.causaleFattura(''), C.DICITURA_FORFETTARIO);
+  assert.strictEqual(C.bolloDaDichiarare(200, 0, 2, 77.47, 2), 2);   // addebitato al cliente
+  assert.strictEqual(C.bolloDaDichiarare(200, 0, 0, 77.47, 2), 2);   // dovuto, a carico della ditta
+  assert.strictEqual(C.bolloDaDichiarare(75, 3, 0, 77.47, 2), 2);    // la rivalsa conta per la soglia
+  assert.strictEqual(C.bolloDaDichiarare(50, 0, 0, 77.47, 2), 0);    // sotto la soglia
 });
 
 test('fattura elettronica: caratteri strani e nome del file', () => {

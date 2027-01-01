@@ -138,3 +138,22 @@ test('le risposte dicono la versione del motore', () => {
   assert.match(r.versione, /^\d+\.\d+\.\d+$/);
   assert.ok(r.tabelle.Impostazioni.some(i => i.id === 'soglia_iva' && i.valore === '85000'));
 });
+
+test('impostazioni per la stampa dei documenti: sito, codice SDI e note del preventivo', () => {
+  const a = installato();
+  // Un foglio aggiornato dalla versione 0.2.0 riceve le impostazioni nuove senza perdere quelle compilate.
+  const impostazioni = a.foglio('Impostazioni');
+  impostazioni.celle = impostazioni.celle.filter(r => r[0] !== 'sito_web' && r[0] !== 'codice_sdi');
+  a.scrivi({ op: 'salva', tabella: 'Impostazioni', record: { id: 'note_preventivo', valore: 'Nota scritta a mano' } });
+  a.props.SCHEMA_VERSIONE = '0.2.0';
+  const voci = a.leggi('Impostazioni');
+  assert.ok(voci.some(i => i.id === 'sito_web'));
+  assert.ok(voci.some(i => i.id === 'codice_sdi'));
+  assert.strictEqual(voci.find(i => i.id === 'note_preventivo').valore, 'Nota scritta a mano');
+
+  // Su un foglio nuovo le note partono con il testo standard: una per riga, l'ultima in evidenza.
+  const note = installato().leggi('Impostazioni').find(i => i.id === 'note_preventivo').valore.split('\n');
+  assert.strictEqual(note.length, 4);
+  assert.match(note[0], /^Garanzia/);
+  assert.match(note[3], /^!/);
+});

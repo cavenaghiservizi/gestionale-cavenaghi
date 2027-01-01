@@ -111,6 +111,38 @@
   var DICITURA_FORFETTARIO = 'Operazione effettuata ai sensi dell\'art. 1, commi da 54 a 89, della Legge n. 190/2014 - ' +
     'Regime forfettario. Compenso non soggetto a ritenuta d\'acconto ai sensi dell\'art. 1, comma 67, della Legge n. 190/2014.';
   var DICITURA_BOLLO = 'Imposta di bollo assolta in modo virtuale ai sensi dell\'art. 6 del D.M. 17 giugno 2014.';
+  /** Il testo "Regime fiscale" stampato su preventivi e fatture. */
+  var TESTO_REGIME = 'RF19 - Operazione senza applicazione dell\'IVA ai sensi dell\'art. 1 co. 54-89 della legge n. 190/2014, ' +
+    'così come modificato dalla legge n. 208/2015 e dalla legge n. 145/2018.';
+
+  /** La causale della fattura: la stessa nel file XML e sulla copia stampata. */
+  function causaleFattura(oggetto) {
+    return pulisciTesto([oggetto, DICITURA_FORFETTARIO].filter(Boolean).join(' - '));
+  }
+
+  /**
+   * Il bollo da dichiarare in fattura: quello addebitato al cliente oppure, se è dovuto ma non
+   * lo fai pagare, quello che resta a carico tuo. 0 quando il bollo non è dovuto.
+   */
+  function bolloDaDichiarare(imponibile, rivalsa, bolloAddebitato, soglia, importo) {
+    var bollo = arrotonda(bolloAddebitato);
+    if (bollo > 0) return bollo;
+    return bolloDovuto(arrotonda(imponibile) + arrotonda(rivalsa), soglia) ? arrotonda(numero(importo, 2)) : 0;
+  }
+
+  /**
+   * Le note in fondo al preventivo: una per riga. Il trattino iniziale si può omettere;
+   * una riga che comincia con "!" va messa in evidenza (rosso) sulla stampa.
+   */
+  function righeNote(testo) {
+    return String(testo == null ? '' : testo).split(/\r?\n/).map(function (r) {
+      var t = r.trim();
+      var evidenza = t.charAt(0) === '!';
+      if (evidenza) t = t.slice(1).trim();
+      t = t.replace(/^[-–•]\s*/, '').trim();
+      return { testo: t, evidenza: evidenza };
+    }).filter(function (r) { return r.testo; });
+  }
 
   var PAGAMENTI = [
     ['bonifico', 'Bonifico', 'MP05'],
@@ -271,10 +303,9 @@
     var imponibile = arrotonda(linee.reduce(function (t, l) { return t + l.importo; }, 0));
     var rivalsa = arrotonda(fattura.rivalsa_inps);
     var bollo = arrotonda(fattura.bollo);
-    if (bollo > 0) linee.push({ descrizione: 'Imposta di bollo', quantita: 1, prezzo: bollo, sconto: 0, importo: bollo });
+    if (bollo > 0) linee.push({ descrizione: 'Marca da bollo', quantita: 1, prezzo: bollo, sconto: 0, importo: bollo });
     // Se il bollo è dovuto ma non lo fai pagare al cliente, va dichiarato lo stesso (lo paghi tu).
-    var bolloDichiarato = bollo > 0 ? bollo
-      : (bolloDovuto(imponibile + rivalsa, fattura.bollo_soglia) ? arrotonda(numero(fattura.bollo_importo, 2)) : 0);
+    var bolloDichiarato = bolloDaDichiarare(imponibile, rivalsa, bollo, fattura.bollo_soglia, fattura.bollo_importo);
     var totaleLinee = arrotonda(imponibile + bollo);
     var totale = arrotonda(totaleLinee + rivalsa);
 
@@ -286,7 +317,7 @@
     PAGAMENTI.forEach(function (p) { if (p[0] === fattura.metodo_pagamento) pagamento = p[2]; });
 
     var causali = [];
-    var testoCausale = pulisciTesto([fattura.oggetto, DICITURA_FORFETTARIO].filter(Boolean).join(' - '));
+    var testoCausale = causaleFattura(fattura.oggetto);
     while (testoCausale.length) {
       var taglio = testoCausale.length <= 200 ? testoCausale.length : testoCausale.lastIndexOf(' ', 200);
       if (taglio <= 0) taglio = 200;
@@ -489,7 +520,8 @@
     importoRiga: importoRiga, bolloDovuto: bolloDovuto, totali: totali,
     leggiNumero: leggiNumero, prossimoPreventivo: prossimoPreventivo, pesoNumero: pesoNumero,
     PAGAMENTI: PAGAMENTI, nomePagamento: nomePagamento,
-    DICITURA_FORFETTARIO: DICITURA_FORFETTARIO, DICITURA_BOLLO: DICITURA_BOLLO,
+    DICITURA_FORFETTARIO: DICITURA_FORFETTARIO, DICITURA_BOLLO: DICITURA_BOLLO, TESTO_REGIME: TESTO_REGIME,
+    causaleFattura: causaleFattura, bolloDaDichiarare: bolloDaDichiarare, righeNote: righeNote,
     pulisciTesto: pulisciTesto, progressivoInvio: progressivoInvio, nomeFileXml: nomeFileXml,
     controllaFattura: controllaFattura, fatturaXml: fatturaXml, nomeDitta: nomeDitta,
     riepilogoAnno: riepilogoAnno, stimaImposta: stimaImposta, csv: csv,

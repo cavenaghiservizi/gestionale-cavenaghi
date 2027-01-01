@@ -159,7 +159,7 @@
   function ditta() {
     var d = {};
     ['ragione_sociale', 'titolare', 'titolare_nome', 'titolare_cognome', 'partita_iva', 'codice_fiscale', 'indirizzo', 'cap',
-      'citta', 'provincia', 'telefono', 'email', 'pec', 'iban', 'banca', 'regime_fiscale'].forEach(function (k) { d[k] = imp(k); });
+      'citta', 'provincia', 'telefono', 'email', 'pec', 'sito_web', 'codice_sdi', 'iban', 'banca', 'regime_fiscale'].forEach(function (k) { d[k] = imp(k); });
     return d;
   }
 
@@ -1379,6 +1379,7 @@
         t.applica_rivalsa = !!sorgente.applica_rivalsa;
         t.applica_bollo = !!sorgente.applica_bollo;
         if (q.da) t.preventivo_id = sorgente.id; else t.note = sorgente.note || '';
+        if (sorgente.metodo_pagamento) t.metodo_pagamento = sorgente.metodo_pagamento;
         righe = righeDi(tipoSorgente, sorgente.id).map(copiaRiga);
       }
     }
@@ -1439,7 +1440,8 @@
       (fattura ? htmlCampo({ id: 'scadenza', etichetta: 'Scadenza', tipo: 'data' }, t)
         : htmlCampo({ id: 'validita_giorni', etichetta: 'Vale (giorni)', tipo: 'numero' }, t)) + '</div>' +
       htmlCampo({ id: 'oggetto', etichetta: 'Oggetto (es. impianto TV)' }, t) +
-      (fattura ? htmlCampo({ id: 'metodo_pagamento', etichetta: 'Pagamento', tipo: 'tendina', opzioni: opzioniPagamento }, t) : '') +
+      htmlCampo({ id: 'metodo_pagamento', etichetta: 'Pagamento', tipo: 'tendina',
+        opzioni: fattura ? opzioniPagamento : [['', 'Da definire']].concat(opzioniPagamento) }, t) +
       '</fieldset>' +
       '<fieldset><legend>Voci</legend><div id="d-voci"></div>' +
       '<div class="azioni"><button type="button" class="bottone tonale" id="d-magazzino">' + icona('scatola', 18) + 'Dal magazzino</button>' +
@@ -1542,9 +1544,9 @@
         cliente_nome: c ? nomeCliente(c) : '', imponibile: tot.imponibile, rivalsa_inps: tot.rivalsa, bollo: tot.bollo, totale: tot.totale,
         applica_rivalsa: !!t.applica_rivalsa, applica_bollo: !!t.applica_bollo
       });
+      testa.metodo_pagamento = form.elements.metodo_pagamento.value;
       if (fattura) {
         testa.scadenza = form.elements.scadenza.value;
-        testa.metodo_pagamento = form.elements.metodo_pagamento.value;
       } else {
         testa.validita_giorni = form.elements.validita_giorni.value === '' ? null : Number(form.elements.validita_giorni.value);
         if (!testa.numero) testa.numero = C.prossimoPreventivo(dati.Preventivi, giorno, imp('ultimo_numero_preventivo'));
@@ -1593,7 +1595,128 @@
 
   /* ---------------- Stampa dei documenti ---------------- */
 
-  function rigaSe(valore, prima) { return vuota(valore) ? '' : (prima || '') + esc(valore) + '<br>'; }
+  /** Righe di testo una sotto l'altra, saltando quelle vuote. */
+  function righeTesto(righe) {
+    return righe.filter(function (r) { return !vuota(r); }).map(function (r) { return esc(r); }).join('<br>');
+  }
+
+  function capCitta(o, separatore) {
+    return [o.cap, [o.citta, o.provincia ? '(' + String(o.provincia).toUpperCase() + ')' : ''].filter(Boolean).join(' ')]
+      .filter(Boolean).join(separatore);
+  }
+
+  /** Il preventivo, con l'aspetto del modello di carta della ditta. */
+  function htmlStampaPreventivo(d, righe, c, ds, titolare) {
+    var conSconto = righe.some(function (r) { return Number(r.sconto); });
+    var percento = impNumero('rivalsa_inps_percentuale', 0);
+    var nomeDitta = [ds.ragione_sociale || 'Cavenaghi Servizi', titolare && titolare !== ds.ragione_sociale ? 'di ' + titolare : ''].filter(Boolean).join(' ');
+    var grassetto = function (etichetta, valore) { return vuota(valore) ? '' : esc(etichetta) + ' <b>' + esc(valore) + '</b>'; };
+    var note = [];
+    if (Number(d.validita_giorni)) note.push({ testo: 'Validità preventivo: ' + cifra(d.validita_giorni) + ' giorni', evidenza: false });
+    note = note.concat(C.righeNote(imp('note_preventivo')), C.righeNote(d.note));
+    var bonifico = d.metodo_pagamento === 'bonifico' && ds.iban;
+
+    return '<div class="sp-barra"></div>' +
+      '<div class="sp-testa"><img class="sp-logo" src="icons/logo-documenti.jpg" alt="">' +
+      '<div class="sp-ditta">' + [esc(nomeDitta), esc([ds.indirizzo, capCitta(ds, ', ')].filter(Boolean).join(' - ')),
+        [grassetto('tel:', ds.telefono), grassetto('email:', ds.email)].filter(Boolean).join(' '),
+        grassetto('web:', ds.sito_web), grassetto('P.IVA:', ds.partita_iva), grassetto('SDI:', ds.codice_sdi)]
+        .filter(Boolean).join('<br>') + '</div></div>' +
+      '<h1 class="sp-titolo">Preventivo</h1>' +
+      '<p class="sp-data">' + (d.numero ? 'n. ' + esc(d.numero) + ' ' : '') + 'del ' + esc(dataIt(d.data)) + '</p>' +
+      '<div class="sp-cliente"><div><b>Cliente</b>' + righeTesto([nomeDelCliente(d), [c.indirizzo, c.civico].filter(Boolean).join(' '), capCitta(c, ' ')]) + '</div>' +
+      '<div><b>email</b>' + esc(c.email || '-') + '</div><div><b>telefono</b>' + esc(c.telefono || c.cellulare || '-') + '</div></div>' +
+      (d.oggetto ? '<p class="sp-oggetto"><b>Oggetto</b> ' + esc(d.oggetto) + '</p>' : '') +
+      '<table class="sp-voci"><thead><tr><th>Descrizione</th><th class="centro">Quantità</th><th class="num">Prezzo</th>' +
+      (conSconto ? '<th class="num">Sconto</th>' : '') + '<th class="num">Importo</th></tr></thead><tbody>' +
+      righe.map(function (r) {
+        return '<tr><td>' + esc(r.descrizione).replace(/\n/g, '<br>') + '</td><td class="centro">' + cifra(vuota(r.quantita) ? 1 : r.quantita) +
+          '</td><td class="num">' + esc(euro(r.prezzo_unitario || 0)) + '</td>' +
+          (conSconto ? '<td class="num">' + (Number(r.sconto) ? cifra(r.sconto) + '%' : '') + '</td>' : '') +
+          '<td class="num">' + esc(euro(C.importoRiga(r))) + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      (note.length ? '<div class="sp-note"><h2>Note:</h2>' + note.map(function (n) {
+        return '<p' + (n.evidenza ? ' class="evidenza"' : '') + '>- ' + esc(n.testo) + '</p>';
+      }).join('') + '</div>' : '') +
+      '<div class="sp-piede"><div class="sp-pagamento"><h2>Metodo di Pagamento</h2><p>' +
+      esc(d.metodo_pagamento ? C.nomePagamento(d.metodo_pagamento) : 'da definire') +
+      (bonifico ? '<br>IBAN ' + esc(ds.iban) + (ds.banca ? '<br>' + esc(ds.banca) : '') : '') + '</p></div>' +
+      '<div class="sp-calcolo"><h2>Calcolo Preventivo</h2><table><tbody>' +
+      '<tr><td>Importo prodotti o servizi</td><td>' + esc(euro(d.imponibile || 0)) + '</td></tr>' +
+      (Number(d.rivalsa_inps) ? '<tr><td>Rivalsa INPS ' + cifra(percento) + '%</td><td>' + esc(euro(d.rivalsa_inps)) + '</td></tr>' : '') +
+      (Number(d.bollo) ? '<tr><td>Marca da bollo</td><td>' + esc(euro(d.bollo)) + '</td></tr>' : '') +
+      '<tr class="sp-totale"><td>Totale Preventivo</td><td>' + esc(euro(d.totale || 0)) + '</td></tr></tbody></table></div></div>' +
+      '<p class="sp-regime">' + esc(C.TESTO_REGIME) + '</p>';
+  }
+
+  /** La copia di cortesia della fattura, con la stessa disposizione delle fatture già emesse dalla ditta. */
+  function htmlStampaFattura(d, righe, c, ds, titolare) {
+    var conSconto = righe.some(function (r) { return Number(r.sconto); });
+    var percento = impNumero('rivalsa_inps_percentuale', 0);
+    var bollo = Number(d.bollo) || 0;
+    var rivalsa = Number(d.rivalsa_inps) || 0;
+    var imponibile = Number(d.imponibile) || 0;
+    var totale = Number(d.totale) || 0;
+    var bolloDichiarato = C.bolloDaDichiarare(imponibile, rivalsa, bollo, impNumero('bollo_soglia', 77.47), impNumero('bollo_importo', 2));
+    var nomeDitta = [ds.ragione_sociale || 'Cavenaghi Servizi', titolare && titolare !== ds.ragione_sociale ? 'di ' + titolare : ''].filter(Boolean).join(' ');
+    var paese = function (v) { return vuota(v) ? '' : (/^\d{11}$/.test(String(v).trim()) ? 'IT' : '') + String(v).trim(); };
+    var riferimento = d.numero ? 'nr. ' + d.numero + ' del ' + dataIt(d.data) : 'Bozza del ' + dataIt(d.data);
+    var voci = righe.map(function (r) {
+      return { descrizione: r.descrizione, quantita: vuota(r.quantita) ? 1 : r.quantita, prezzo: r.prezzo_unitario || 0, sconto: Number(r.sconto) || 0, importo: C.importoRiga(r) };
+    });
+    if (bollo > 0) voci.push({ descrizione: 'Marca da bollo', quantita: 1, prezzo: bollo, sconto: 0, importo: bollo });
+    var punto = function (titolo, testo) { return '<div class="sf-punto"><b>' + esc(titolo) + '</b><p>' + esc(testo) + '</p></div>'; };
+
+    return '<div class="sf-testa"><img class="sf-logo" src="icons/logo-documenti.jpg" alt="">' +
+      '<div class="sf-doc"><strong>FATTURA</strong><br>' + esc(riferimento) +
+      (d.scadenza ? '<br>Scadenza: ' + esc(dataIt(d.scadenza)) : '') + '</div></div>' +
+      '<div class="sf-parti"><div><h2>FORNITORE</h2><p><b>' + esc(nomeDitta) + '</b><br>' +
+      righeTesto([ds.partita_iva ? 'P.IVA: ' + paese(ds.partita_iva) : '', ds.codice_fiscale ? 'C.F.: ' + ds.codice_fiscale : '',
+        ds.indirizzo, capCitta(ds, ' - '), ds.telefono ? 'Telefono: ' + ds.telefono : '', ds.email]) + '</p></div>' +
+      '<div class="sf-cliente"><h2>CLIENTE</h2><p><b>' + esc(nomeDelCliente(d)) + '</b><br>' +
+      righeTesto([c.partita_iva ? 'P.IVA: ' + paese(c.partita_iva) : '', c.codice_fiscale ? 'C.F.: ' + c.codice_fiscale : '',
+        [c.indirizzo, c.civico].filter(Boolean).join(', '), capCitta(c, ' - '),
+        c.codice_sdi ? 'Codice destinatario: ' + String(c.codice_sdi).toUpperCase() : '', c.pec ? 'PEC: ' + c.pec : '']) + '</p></div></div>' +
+
+      '<h2 class="sf-sezione">PRODOTTI E SERVIZI</h2>' +
+      '<table class="sf-tabella"><thead><tr><th>NR</th><th>DESCRIZIONE</th><th class="num">QUANTITA\'</th><th class="num">PREZZO</th>' +
+      (conSconto ? '<th class="num">SCONTO</th>' : '') + '<th class="num">IMPORTO</th><th class="centro">IVA</th><th class="centro">NATURA IVA</th></tr></thead><tbody>' +
+      voci.map(function (v, i) {
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(v.descrizione).replace(/\n/g, '<br>') + '</td><td class="num">' + cifra(v.quantita) +
+          '</td><td class="num">' + esc(euro(v.prezzo)) + '</td>' + (conSconto ? '<td class="num">' + (v.sconto ? cifra(v.sconto) + '%' : '') + '</td>' : '') +
+          '<td class="num">' + esc(euro(v.importo)) + '</td><td class="centro">0 %</td><td class="centro">N2.2</td></tr>';
+      }).join('') + '</tbody></table>' +
+
+      '<h2 class="sf-sezione">METODO DI PAGAMENTO</h2>' +
+      '<table class="sf-tabella sf-pagamento"><thead><tr><th>NR RATA</th><th>MODALITÀ</th><th>PAGAMENTO</th><th>BANCA</th><th>IBAN</th><th>DATA SCADENZA</th><th class="num">IMPORTO</th></tr></thead>' +
+      '<tbody><tr><td>1</td><td>' + esc(C.nomePagamento(d.metodo_pagamento)) + '</td><td>Pagamento in unica soluzione</td><td>' +
+      esc(d.metodo_pagamento === 'bonifico' ? ds.banca : '') + '</td><td class="intero">' + esc(d.metodo_pagamento === 'bonifico' ? ds.iban : '') + '</td><td>' +
+      esc(dataIt(d.scadenza)) + '</td><td class="num">' + esc(euro(totale)) + '</td></tr></tbody></table>' +
+
+      '<h2 class="sf-sezione">REGIME FISCALE</h2><div class="sf-punti">' + punto('REGIME FISCALE', C.TESTO_REGIME) +
+      (rivalsa > 0 ? punto('CASSA PREVIDENZIALE', 'TC22 - INPS, aliquota cassa ' + cifra(percento) + '% sull\'imponibile, codice IVA 0% - N2.2 - Non soggette - altri casi') : '') + '</div>' +
+
+      '<h2 class="sf-sezione">DATI AGGIUNTIVI</h2><div class="sf-punti">' +
+      (bolloDichiarato > 0 ? punto('DATI BOLLO', 'Importo ' + euro(bolloDichiarato) + ': ' + C.DICITURA_BOLLO) : '') +
+      punto('CAUSALE DOCUMENTO', C.causaleFattura(d.oggetto)) +
+      (d.note ? punto('NOTE', d.note) : '') + '</div>' +
+
+      '<div class="sf-fondo"><div><h2 class="sf-sezione">RIEPILOGO IVA</h2>' +
+      '<table class="sf-tabella"><thead><tr><th>IVA</th><th>NATURA</th><th>NORMATIVA</th><th class="num">IMPONIBILE</th><th class="num">IMPOSTA</th></tr></thead>' +
+      '<tbody><tr><td>0%</td><td>N2.2</td><td>Non soggette - altri casi</td><td class="num">' + esc(euro(totale)) + '</td><td class="num">' + esc(euro(0)) + '</td></tr></tbody></table></div>' +
+      '<div><h2 class="sf-sezione">CALCOLO FATTURA</h2><table class="sf-calcolo"><tbody>' +
+      '<tr><td>Importo prodotti o servizi</td><td>' + esc(euro(C.arrotonda(imponibile + bollo))) + '</td></tr>' +
+      (rivalsa > 0 ? '<tr><td>Cassa (INPS)</td><td>' + esc(euro(rivalsa)) + '</td></tr>' : '') +
+      '<tr><td>Totale imponibile</td><td>' + esc(euro(0)) + '</td></tr>' +
+      '<tr><td>Totale non soggetto IVA (N2)</td><td>' + esc(euro(totale)) + '</td></tr>' +
+      '<tr><td>Totale IVA</td><td>' + esc(euro(0)) + '</td></tr>' +
+      '<tr class="sf-documento"><td>Totale documento</td><td>' + esc(euro(totale)) + '</td></tr></tbody></table>' +
+      '<div class="sf-netto"><span>Netto a pagare</span><b>' + esc(euro(totale)) + '</b></div></div></div>' +
+
+      '<p class="sf-copia">' + (d.numero
+        ? 'Copia di cortesia della fattura elettronica inviata al Sistema di Interscambio. Il documento XML originale è disponibile sul portale "Fatture e Corrispettivi" dell\'Agenzia delle Entrate.'
+        : 'Bozza senza numero: non è ancora una fattura e non ha valore fiscale.') + '</p>';
+  }
 
   /** Prepara il foglio A4 (nascosto sullo schermo) e apre la stampa: da lì si può anche salvare il PDF. */
   function stampaDocumento(tipo, d) {
@@ -1601,62 +1724,29 @@
     var ds = ditta();
     var c = trovaCliente(d.cliente_id) || {};
     var righe = righeDi(tipo, d.id);
-    var conSconto = righe.some(function (r) { return Number(r.sconto); });
-    var percento = impNumero('rivalsa_inps_percentuale', 0);
     var titolare = [ds.titolare_nome, ds.titolare_cognome].filter(Boolean).join(' ') || ds.titolare;
-    var indirizzoCliente = [[c.indirizzo, c.civico].filter(Boolean).join(' '),
-      [c.cap, c.citta, c.provincia ? '(' + c.provincia + ')' : ''].filter(Boolean).join(' ')].filter(Boolean);
+    var foglio = $('stampa');
+    foglio.className = fattura ? 'stampa-fattura' : 'stampa-preventivo';
+    foglio.innerHTML = fattura ? htmlStampaFattura(d, righe, c, ds, titolare) : htmlStampaPreventivo(d, righe, c, ds, titolare);
 
-    var note = [];
-    if (fattura) {
-      note.push('<b>Pagamento:</b> ' + esc(C.nomePagamento(d.metodo_pagamento)) +
-        (d.scadenza ? ' entro il ' + esc(dataIt(d.scadenza)) : '') +
-        (d.metodo_pagamento === 'bonifico' && ds.iban ? '<br>IBAN ' + esc(ds.iban) + (ds.banca ? ' · ' + esc(ds.banca) : '') + (titolare ? ' · intestato a ' + esc(titolare) : '') : ''));
-    } else if (Number(d.validita_giorni)) {
-      note.push('<b>Validità:</b> ' + cifra(d.validita_giorni) + ' giorni, fino al ' + esc(dataIt(C.aggiungiGiorni(d.data, d.validita_giorni))) + '.');
-    }
-    if (d.note) note.push(esc(d.note).replace(/\n/g, '<br>'));
-    if (!fattura && imp('note_preventivo')) note.push(esc(imp('note_preventivo')).replace(/\n/g, '<br>'));
-    note.push(esc(C.DICITURA_FORFETTARIO));
-    if (fattura && (Number(d.bollo) || C.bolloDovuto((Number(d.imponibile) || 0) + (Number(d.rivalsa_inps) || 0), impNumero('bollo_soglia', 77.47)))) {
-      note.push(esc(C.DICITURA_BOLLO));
-    }
-    if (fattura) note.push('Copia di cortesia senza valore fiscale: la fattura originale è quella elettronica, disponibile nella tua area riservata dell\'Agenzia delle Entrate.');
-
-    $('stampa').innerHTML =
-      '<div class="st-testa"><div class="st-ditta"><strong>' + esc(ds.ragione_sociale || 'Cavenaghi Servizi') + '</strong><br>' +
-      (titolare && titolare !== ds.ragione_sociale ? 'di ' + esc(titolare) + '<br>' : '') +
-      rigaSe(ds.indirizzo) + rigaSe([ds.cap, ds.citta, ds.provincia ? '(' + ds.provincia + ')' : ''].filter(Boolean).join(' ')) +
-      rigaSe(ds.partita_iva, 'P.IVA ') + rigaSe(ds.codice_fiscale, 'C.F. ') +
-      rigaSe([ds.telefono, ds.email].filter(Boolean).join(' · ')) + '</div>' +
-      '<div class="st-doc"><div class="st-tipo">' + (fattura ? 'Fattura' : 'Preventivo') + '</div>' +
-      '<div class="st-numero">' + esc(fattura ? (d.numero || 'BOZZA') : 'n. ' + (d.numero || '')) + '</div>' +
-      '<div>del ' + esc(dataIt(d.data)) + '</div></div></div>' +
-      '<div class="st-cliente"><small>Cliente</small><strong>' + esc(nomeDelCliente(d)) + '</strong><br>' +
-      indirizzoCliente.map(function (r) { return esc(r) + '<br>'; }).join('') +
-      rigaSe(c.partita_iva, 'P.IVA ') + rigaSe(c.codice_fiscale, 'C.F. ') +
-      (fattura ? rigaSe(c.codice_sdi, 'Codice SDI ') + rigaSe(c.pec, 'PEC ') : '') + '</div>' +
-      (d.oggetto ? '<p class="st-oggetto"><b>Oggetto:</b> ' + esc(d.oggetto) + '</p>' : '') +
-      '<table class="st-voci"><thead><tr><th>Descrizione</th><th class="num">Q.tà</th><th class="num">Prezzo</th>' +
-      (conSconto ? '<th class="num">Sconto</th>' : '') + '<th class="num">Importo</th></tr></thead><tbody>' +
-      righe.map(function (r) {
-        return '<tr><td>' + esc(r.descrizione).replace(/\n/g, '<br>') + '</td><td class="num">' + cifra(vuota(r.quantita) ? 1 : r.quantita) +
-          '</td><td class="num">' + esc(euro(r.prezzo_unitario || 0)) + '</td>' +
-          (conSconto ? '<td class="num">' + (Number(r.sconto) ? cifra(r.sconto) + '%' : '') + '</td>' : '') +
-          '<td class="num">' + esc(euro(C.importoRiga(r))) + '</td></tr>';
-      }).join('') + '</tbody></table>' +
-      '<table class="st-totali"><tbody>' +
-      '<tr><td>Imponibile</td><td class="num">' + esc(euro(d.imponibile || 0)) + '</td></tr>' +
-      (Number(d.rivalsa_inps) ? '<tr><td>Rivalsa INPS ' + cifra(percento) + '%</td><td class="num">' + esc(euro(d.rivalsa_inps)) + '</td></tr>' : '') +
-      (Number(d.bollo) ? '<tr><td>Imposta di bollo</td><td class="num">' + esc(euro(d.bollo)) + '</td></tr>' : '') +
-      '<tr class="st-finale"><td>Totale</td><td class="num">' + esc(euro(d.totale || 0)) + '</td></tr></tbody></table>' +
-      '<div class="st-note">' + note.map(function (n) { return '<p>' + n + '</p>'; }).join('') + '</div>' +
-      (fattura ? '' : '<div class="st-firma"><div>Data</div><div>Firma per accettazione</div></div>');
     // Il nome proposto per il PDF è il titolo della pagina.
     var titoloPagina = document.title;
-    document.title = (fattura ? 'Fattura ' : 'Preventivo ') + String(d.numero || 'bozza').replace(/\//g, '-') + ' ' + nomeDelCliente(d);
-    window.print();
-    setTimeout(function () { document.title = titoloPagina; }, 1000);
+    var avviata = false;
+    var stampa = function () {
+      if (avviata) return;
+      avviata = true;
+      document.title = (fattura ? 'Fattura ' : 'Preventivo ') + String(d.numero || 'bozza').replace(/\//g, '-') + ' ' + nomeDelCliente(d);
+      window.print();
+      setTimeout(function () { document.title = titoloPagina; }, 1000);
+    };
+    // Prima di stampare aspetta che il logo sia caricato (al massimo un secondo e mezzo).
+    var logo = foglio.querySelector('img');
+    if (logo && !logo.complete) {
+      logo.onload = logo.onerror = stampa;
+      setTimeout(stampa, 1500);
+    } else {
+      stampa();
+    }
   }
 
   /* ---------------- Conti: prima nota e contabilità ---------------- */
@@ -1866,6 +1956,8 @@
     { id: 'telefono', etichetta: 'Telefono', input: 'tel', meta: true },
     { id: 'email', etichetta: 'Email', input: 'email', meta: true },
     { id: 'pec', etichetta: 'PEC', input: 'email' },
+    { id: 'sito_web', etichetta: 'Sito web', meta: true },
+    { id: 'codice_sdi', etichetta: 'Il tuo codice SDI', meta: true },
     { sezione: 'Per farti pagare' },
     { id: 'iban', etichetta: 'IBAN' },
     { id: 'banca', etichetta: 'Banca' },
@@ -1873,7 +1965,8 @@
     { id: 'tariffa_oraria', etichetta: 'Manodopera, € all\'ora', modo: 'decimal', meta: true },
     { id: 'validita_preventivo_giorni', etichetta: 'Preventivo valido (giorni)', modo: 'numeric', meta: true },
     { id: 'giorni_pagamento', etichetta: 'Fatture: giorni per pagare', modo: 'numeric' },
-    { id: 'note_preventivo', etichetta: 'Testo in fondo a ogni preventivo', tipo: 'area' },
+    { id: 'note_preventivo', etichetta: 'Note in fondo a ogni preventivo', tipo: 'area',
+      aiuto: 'Una nota per riga. Se la riga comincia con ! viene stampata in rosso.' },
     { id: 'ultimo_numero_fattura', etichetta: 'Ultima fattura emessa',
       aiuto: 'Esempio: 5/27. Se quest\'anno hai già fatto fatture con un altro programma scrivi qui l\'ultima: il gestionale continua dal numero dopo.' },
     { id: 'ultimo_numero_preventivo', etichetta: 'Ultimo preventivo fatto fuori dal gestionale', aiuto: 'Esempio: 12/27. Lascia vuoto per partire da 1.' },

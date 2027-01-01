@@ -586,31 +586,87 @@ form .spunta .testo small { display: block; font-size: 14px; line-height: 20px; 
 #stampa { display: none; }
 
 @media print {
-  @page { size: A4; margin: 14mm 15mm; }
+  /* Preventivo e fattura stampati: stesso aspetto dei modelli di carta della ditta.
+     I colori qui sono quelli del logo (rosso e grigi), non quelli dell'app. */
+  @page { size: A4; margin: 13mm 15mm 14mm; }
   html, body { height: auto; }
-  body { display: block; background: #fff; color: #111; font: 10.5pt/1.4 Roboto, Arial, Helvetica, sans-serif; }
+  body { display: block; background: #fff; color: #000; font: 10pt/1.35 Roboto, Arial, Helvetica, sans-serif; }
   body > *:not(#stampa) { display: none !important; }
-  #stampa { display: block; color: #111; }
-  #stampa small { display: block; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; color: #555; }
-  .st-testa { display: flex; justify-content: space-between; gap: 12mm; padding-bottom: 6mm; border-bottom: 2pt solid #0b5cab; }
-  .st-ditta strong { font-size: 15pt; color: #0b5cab; }
-  .st-doc { text-align: right; white-space: nowrap; }
-  .st-tipo { font-size: 18pt; font-weight: 700; text-transform: uppercase; color: #0b5cab; }
-  .st-numero { font-size: 13pt; font-weight: 700; }
-  .st-cliente { width: 55%; margin: 8mm 0 6mm auto; padding: 4mm 5mm; border: .75pt solid #999; border-radius: 2mm; }
-  .st-cliente strong { font-size: 12pt; }
-  .st-oggetto { margin: 0 0 5mm; }
+  #stampa { display: block; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #stampa table { width: 100%; border-collapse: collapse; }
-  .st-voci th { text-align: left; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: #0b5cab; padding: 2mm; }
-  .st-voci td { padding: 2.2mm 2mm; border-bottom: .5pt solid #bbb; vertical-align: top; }
-  .st-voci tr { break-inside: avoid; }
   #stampa .num { text-align: right; white-space: nowrap; }
-  .st-totali { width: 45% !important; margin: 5mm 0 0 auto; break-inside: avoid; }
-  .st-totali td { padding: 1.2mm 2mm; }
-  .st-finale td { font-size: 13pt; font-weight: 700; border-top: 1.5pt solid #0b5cab; padding-top: 2.5mm; }
-  .st-note { margin-top: 8mm; font-size: 9pt; color: #333; }
-  .st-note p { margin: 0 0 2.5mm; }
-  .st-firma { display: flex; gap: 15mm; margin-top: 18mm; break-inside: avoid; }
-  .st-firma div { flex: 1; padding-top: 2mm; border-top: .75pt solid #555; font-size: 9pt; color: #555; }
-  .st-voci th, .st-tipo, .st-ditta strong { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #stampa .centro { text-align: center; white-space: nowrap; }
+  #stampa h1, #stampa h2, #stampa p { margin: 0; }
+  #stampa tr { break-inside: avoid; }
+
+  /* --- Preventivo --- */
+  .sp-barra { height: 2.2mm; background: #000; margin-bottom: 4mm; }
+  .sp-testa { display: flex; align-items: center; gap: 12mm; }
+  .sp-logo { width: 44mm; height: auto; flex: none; }
+  .sp-ditta { font-size: 9.5pt; line-height: 1.32; color: #666; }
+  .sp-ditta b { color: #555; }
+  .sp-titolo { font-size: 30pt; line-height: 1.1; font-weight: 700; margin-top: 7mm !important; }
+  .sp-data { margin: 2mm 0 0 17mm !important; font-size: 11pt; font-weight: 700; color: #e51724; }
+  .sp-cliente { display: flex; gap: 6mm; margin-top: 7mm; padding-bottom: 6mm;
+    border-bottom: .75pt solid #b7b7b7; font-size: 10.5pt; color: #666; }
+  .sp-cliente > div { flex: 1.1 1 0; }
+  .sp-cliente > div:nth-child(2) { flex-grow: 1.45; }
+  .sp-cliente > div:nth-child(3) { flex-grow: .85; }
+  .sp-cliente b { display: block; margin-bottom: 1.5mm; font-size: 11pt; color: #434343; }
+  .sp-oggetto { margin-top: 5mm !important; font-size: 10.5pt; color: #666; }
+  .sp-oggetto b { margin-right: 2mm; color: #434343; }
+  .sp-voci { margin-top: 8mm; }
+  .sp-voci th { padding: 0 1.5mm 2.5mm; text-align: left; font-size: 11pt; font-weight: 700; color: #e51724; }
+  .sp-voci td { padding: 1.6mm 1.5mm; vertical-align: top; font-size: 9.5pt; }
+  .sp-voci td:first-child { width: 54%; }
+  .sp-voci tbody tr:nth-child(odd) td { background: #f3f3f3; }
+  .sp-voci tbody tr:last-child td { border-bottom: .75pt solid #b7b7b7; }
+  .sp-note { margin-top: 7mm; break-inside: avoid; }
+  .sp-note h2 { margin-bottom: 1.5mm !important; font-size: 13pt; font-weight: 400; }
+  .sp-note p { margin-bottom: 1.2mm !important; font-size: 10pt; }
+  .sp-note .evidenza { font-weight: 700; color: #f00; }
+  .sp-piede { display: flex; justify-content: space-between; gap: 10mm; margin-top: 10mm; break-inside: avoid; }
+  .sp-piede h2 { margin-bottom: 2.5mm !important; font-size: 13pt; font-weight: 700; }
+  .sp-pagamento { font-size: 10.5pt; color: #666; }
+  .sp-pagamento h2 { color: #000; }
+  .sp-calcolo { min-width: 80mm; }
+  .sp-calcolo h2 { text-align: right; }
+  .sp-calcolo td { padding: .9mm 0 .9mm 6mm; text-align: right; white-space: nowrap; }
+  .sp-calcolo td:first-child { font-size: 10.5pt; color: #666; }
+  .sp-calcolo td:last-child { width: 26mm; font-weight: 700; }
+  .sp-totale td:first-child { font-size: 13pt; font-weight: 700; }
+  .sp-totale td:last-child { font-size: 17pt; color: #e51724; }
+  .sp-regime { margin-top: 10mm !important; font-size: 8pt; color: #666; }
+
+  /* --- Fattura (copia di cortesia) --- */
+  .stampa-fattura { font-size: 8.2pt; }
+  .sf-testa { display: flex; justify-content: space-between; align-items: flex-start; }
+  .sf-logo { width: 38mm; height: auto; margin-left: 3mm; }
+  .sf-doc { text-align: right; line-height: 1.55; color: #333; }
+  .sf-doc strong { font-size: 12pt; color: #000; }
+  .sf-parti { display: flex; margin-top: 2mm; }
+  .sf-parti > div { flex: 1 1 50%; padding: 1.5mm 2mm 2.5mm; }
+  .sf-parti h2 { margin-bottom: 1.5mm !important; font-size: 11pt; font-weight: 700; }
+  .sf-parti p { padding-left: .8mm; line-height: 1.42; color: #222; }
+  .sf-cliente { background: #f2f2f2; }
+  .sf-sezione { margin-top: 1.5mm !important; padding: 1.5mm 0 1.3mm; border-top: .5pt solid #ccc; text-align: center;
+    font-size: 11pt; font-weight: 700; }
+  .sf-tabella th { padding: 1.5mm 1.2mm; text-align: left; font-size: 8pt; font-weight: 700; background: #dcdcdc; white-space: nowrap; }
+  .sf-tabella td { padding: 1.3mm 1.2mm; vertical-align: top; border-bottom: .5pt solid #ccc; }
+  .sf-pagamento th, .sf-pagamento td { padding-right: 3mm; }
+  .sf-pagamento .intero { white-space: nowrap; }
+  .sf-tabella tbody tr:last-child td { border-bottom: 0; }
+  .sf-punti { display: flex; flex-wrap: wrap; gap: 2mm 8mm; padding: 0 0 2mm; break-inside: avoid; }
+  .sf-punto { position: relative; flex: 0 0 calc(50% - 4mm); box-sizing: border-box; padding-left: 7mm; font-size: 7.3pt; line-height: 1.25; }
+  .sf-punto::before { content: ""; position: absolute; left: 1mm; top: 0; width: 3.2mm; height: 3.2mm; border-radius: 50%; background: #808080; }
+  .sf-punto b { display: block; margin-bottom: 1.2mm; font-weight: 400; }
+  .sf-fondo { display: flex; gap: 5mm; break-inside: avoid; }
+  .sf-fondo > div { flex: 1 1 50%; }
+  .sf-fondo .sf-sezione { margin-bottom: 1.5mm !important; }
+  .sf-calcolo td { padding: .55mm 1mm; }
+  .sf-calcolo td:last-child { text-align: right; white-space: nowrap; }
+  .sf-documento td { font-weight: 700; }
+  .sf-netto { display: flex; justify-content: space-between; align-items: center; margin-top: 2mm; padding: 2.2mm 1mm;
+    background: #dcdcdc; font-size: 11.5pt; }
+  .sf-copia { margin-top: 5mm !important; padding-top: 2mm; border-top: .5pt solid #999; text-align: center; font-size: 6.8pt; }
 }
