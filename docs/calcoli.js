@@ -60,17 +60,23 @@
   /**
    * Totali di preventivo o fattura nel regime forfettario (niente IVA).
    * opz: rivalsaPercento (es. 4), applicaRivalsa, bolloSoglia, bolloImporto,
-   *      applicaBollo (true / false; se manca decide la soglia).
+   *      applicaBollo (true / false; se manca decide la soglia),
+   *      scontoPercento (sconto su tutto il documento, es. 20).
+   * Lo sconto sul totale si toglie dalla somma delle voci: rivalsa e bollo si calcolano su quello che resta.
    */
   function totali(righe, opz) {
     opz = opz || {};
-    var imponibile = arrotonda((righe || []).reduce(function (t, r) { return t + importoRiga(r); }, 0));
+    var lordo = arrotonda((righe || []).reduce(function (t, r) { return t + importoRiga(r); }, 0));
+    var scontoPercento = Math.min(100, Math.max(0, numero(opz.scontoPercento, 0)));
+    var sconto = arrotonda(lordo * scontoPercento / 100);
+    var imponibile = arrotonda(lordo - sconto);
     var percento = opz.applicaRivalsa ? numero(opz.rivalsaPercento, 0) : 0;
     var rivalsa = arrotonda(imponibile * percento / 100);
     var dovuto = bolloDovuto(imponibile + rivalsa, opz.bolloSoglia);
     var conBollo = opz.applicaBollo === undefined || opz.applicaBollo === null ? dovuto : !!opz.applicaBollo;
     var bollo = conBollo ? arrotonda(numero(opz.bolloImporto, 2)) : 0;
     return {
+      lordo: lordo, scontoPercento: scontoPercento, sconto: sconto,
       imponibile: imponibile, rivalsa: rivalsa, bollo: bollo, bolloDovuto: dovuto,
       totale: arrotonda(imponibile + rivalsa + bollo)
     };
@@ -114,6 +120,12 @@
   /** Il testo "Regime fiscale" stampato su preventivi e fatture. */
   var TESTO_REGIME = 'RF19 - Operazione senza applicazione dell\'IVA ai sensi dell\'art. 1 co. 54-89 della legge n. 190/2014, ' +
     'così come modificato dalla legge n. 208/2015 e dalla legge n. 145/2018.';
+
+  /** Il nome della riga di sconto sul totale: "Sconto 20%". */
+  function vociSconto(percento) {
+    var p = numero(percento, 0);
+    return 'Sconto' + (p > 0 ? ' ' + String(arrotonda(p)).replace('.', ',') + '%' : '');
+  }
 
   /** La causale della fattura: la stessa nel file XML e sulla copia stampata. */
   function causaleFattura(oggetto) {
@@ -289,7 +301,8 @@
   /**
    * Crea il file XML della fattura elettronica (formato FPR12, tra privati) per il regime forfettario.
    *  fattura: { numero, data, rivalsa_inps, bollo, totale, metodo_pagamento, scadenza, oggetto,
-   *             rivalsa_percento, bollo_soglia, bollo_importo }
+   *             rivalsa_percento, bollo_soglia, bollo_importo, sconto_percento, sconto_importo }
+   *  Lo sconto sul totale diventa una riga con importo negativo (tipo "SC"), così le somme tornano.
    *  righe:   [{ descrizione, quantita, prezzo_unitario, sconto }]
    * Prima conviene chiamare controllaFattura.
    */
@@ -300,6 +313,10 @@
         sconto: numero(r.sconto, 0), importo: importoRiga(r)
       };
     });
+    var scontoTotale = arrotonda(fattura.sconto_importo);
+    if (scontoTotale > 0) {
+      linee.push({ tipo: 'SC', descrizione: vociSconto(fattura.sconto_percento), quantita: 1, prezzo: -scontoTotale, sconto: 0, importo: -scontoTotale });
+    }
     var imponibile = arrotonda(linee.reduce(function (t, l) { return t + l.importo; }, 0));
     var rivalsa = arrotonda(fattura.rivalsa_inps);
     var bollo = arrotonda(fattura.bollo);
@@ -371,6 +388,7 @@
     x.push('<DatiBeniServizi>');
     linee.forEach(function (l, i) {
       x.push('<DettaglioLinee><NumeroLinea>' + (i + 1) + '</NumeroLinea>' +
+        (l.tipo ? '<TipoCessionePrestazione>' + l.tipo + '</TipoCessionePrestazione>' : '') +
         tag('Descrizione', l.descrizione, 1000) +
         '<Quantita>' + decimali(l.quantita) + '</Quantita><PrezzoUnitario>' + decimali(l.prezzo) + '</PrezzoUnitario>' +
         (l.sconto ? '<ScontoMaggiorazione><Tipo>SC</Tipo><Percentuale>' + due(l.sconto) + '</Percentuale></ScontoMaggiorazione>' : '') +
@@ -521,7 +539,7 @@
     leggiNumero: leggiNumero, prossimoPreventivo: prossimoPreventivo, pesoNumero: pesoNumero,
     PAGAMENTI: PAGAMENTI, nomePagamento: nomePagamento,
     DICITURA_FORFETTARIO: DICITURA_FORFETTARIO, DICITURA_BOLLO: DICITURA_BOLLO, TESTO_REGIME: TESTO_REGIME,
-    causaleFattura: causaleFattura, bolloDaDichiarare: bolloDaDichiarare, righeNote: righeNote,
+    causaleFattura: causaleFattura, bolloDaDichiarare: bolloDaDichiarare, righeNote: righeNote, vociSconto: vociSconto,
     pulisciTesto: pulisciTesto, progressivoInvio: progressivoInvio, nomeFileXml: nomeFileXml,
     controllaFattura: controllaFattura, fatturaXml: fatturaXml, nomeDitta: nomeDitta,
     riepilogoAnno: riepilogoAnno, stimaImposta: stimaImposta, csv: csv,

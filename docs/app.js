@@ -1102,7 +1102,8 @@
     return {
       rivalsaPercento: impNumero('rivalsa_inps_percentuale', 0), applicaRivalsa: !!testa.applica_rivalsa,
       bolloSoglia: impNumero('bollo_soglia', 77.47), bolloImporto: impNumero('bollo_importo', 2),
-      applicaBollo: testa.applica_bollo === undefined ? undefined : !!testa.applica_bollo
+      applicaBollo: testa.applica_bollo === undefined ? undefined : !!testa.applica_bollo,
+      scontoPercento: Number(testa.sconto_percento) || 0
     };
   }
 
@@ -1115,7 +1116,10 @@
 
   function htmlTotaliDocumento(d) {
     var percento = impNumero('rivalsa_inps_percentuale', 0);
+    var sconto = Number(d.sconto_importo) || 0;
     return '<dl class="totali">' +
+      (sconto ? '<div><dt>Somma delle voci</dt><dd>' + esc(euro(C.arrotonda((Number(d.imponibile) || 0) + sconto))) + '</dd></div>' +
+        '<div><dt>' + esc(C.vociSconto(d.sconto_percento)) + '</dt><dd>− ' + esc(euro(sconto)) + '</dd></div>' : '') +
       '<div><dt>Imponibile</dt><dd>' + esc(euro(d.imponibile || 0)) + '</dd></div>' +
       (Number(d.rivalsa_inps) ? '<div><dt>Rivalsa INPS ' + cifra(percento) + '%</dt><dd>' + esc(euro(d.rivalsa_inps)) + '</dd></div>' : '') +
       (Number(d.bollo) ? '<div><dt>Imposta di bollo</dt><dd>' + esc(euro(d.bollo)) + '</dd></div>' : '') +
@@ -1133,6 +1137,7 @@
       out.push('• ' + (q !== 1 ? cifra(q) + ' × ' : '') + r.descrizione + ': ' + euro(C.importoRiga(r)));
     });
     out.push('');
+    if (Number(d.sconto_importo)) out.push(C.vociSconto(d.sconto_percento) + ': − ' + euro(d.sconto_importo));
     if (Number(d.rivalsa_inps)) out.push('Rivalsa INPS: ' + euro(d.rivalsa_inps));
     if (Number(d.bollo)) out.push('Imposta di bollo: ' + euro(d.bollo));
     out.push('Totale: ' + euro(d.totale || 0) + ' (senza IVA, regime forfettario)');
@@ -1380,6 +1385,7 @@
         t.applica_bollo = !!sorgente.applica_bollo;
         if (q.da) t.preventivo_id = sorgente.id; else t.note = sorgente.note || '';
         if (sorgente.metodo_pagamento) t.metodo_pagamento = sorgente.metodo_pagamento;
+        if (Number(sorgente.sconto_percento)) t.sconto_percento = Number(sorgente.sconto_percento);
         righe = righeDi(tipoSorgente, sorgente.id).map(copiaRiga);
       }
     }
@@ -1421,7 +1427,10 @@
         return '<label class="spunta"><span class="testo">' + esc(nome) + '<small>' + esc(sotto) + '</small></span>' +
           '<input type="checkbox" id="' + idCampo + '"' + (acceso ? ' checked' : '') + '><span class="traccia"></span></label>';
       };
-      return '<dl class="totali"><div><dt>Imponibile</dt><dd>' + esc(euro(tot.imponibile)) + '</dd></div></dl>' +
+      return '<dl class="totali">' +
+        (tot.sconto ? '<div><dt>Somma delle voci</dt><dd>' + esc(euro(tot.lordo)) + '</dd></div>' +
+          '<div><dt>' + esc(C.vociSconto(tot.scontoPercento)) + '</dt><dd>− ' + esc(euro(tot.sconto)) + '</dd></div>' : '') +
+        '<div><dt>Imponibile</dt><dd>' + esc(euro(tot.imponibile)) + '</dd></div></dl>' +
         (percento > 0 ? interruttore('d-rivalsa', 'Rivalsa INPS ' + cifra(percento) + '%',
           t.applica_rivalsa ? euro(tot.rivalsa) : 'Di regola solo per le aziende', t.applica_rivalsa) : '') +
         interruttore('d-bollo', 'Bollo a carico del cliente', t.applica_bollo ? euro(tot.bollo)
@@ -1447,7 +1456,10 @@
       '<div class="azioni"><button type="button" class="bottone tonale" id="d-magazzino">' + icona('scatola', 18) + 'Dal magazzino</button>' +
       '<button type="button" class="bottone tonale" id="d-manodopera">' + icona('piu', 18) + 'Manodopera</button>' +
       '<button type="button" class="bottone" id="d-libera">' + icona('piu', 18) + 'Voce libera</button></div></fieldset>' +
-      '<fieldset><legend>Totale</legend><div id="d-totali"></div></fieldset>' +
+      '<fieldset><legend>Totale</legend>' +
+      htmlCampo({ id: 'sconto_percento', etichetta: 'Sconto sul totale %', tipo: 'numero',
+        aiuto: 'Lascia vuoto se non fai sconto. Esempio: 20 per togliere il 20% dalla somma delle voci.' }, t) +
+      '<div id="d-totali"></div></fieldset>' +
       '<fieldset><legend>Altro</legend>' + htmlCampo({ id: 'note', etichetta: 'Note (compaiono sul documento)', tipo: 'area' }, t) + '</fieldset>' +
       '<div class="errore-campo" id="m-errore" role="alert"></div>' +
       (esistente && !(fattura && esistente.numero) ? '<div class="azioni"><button class="bottone pericolo" type="button" id="elimina">' +
@@ -1477,6 +1489,9 @@
         var r = righe[+blocco.dataset.i];
         r[el.dataset.voce] = el.dataset.voce === 'descrizione' ? el.value : (el.value === '' ? null : Number(el.value));
         blocco.querySelector('[data-importo]').textContent = euro(C.importoRiga(r));
+        disegnaTotali();
+      } else if (el.name === 'sconto_percento') {
+        t.sconto_percento = el.value === '' ? null : Number(el.value);
         disegnaTotali();
       } else if (el.name === 'data' && fattura && !esistente) {
         // Fattura nuova: la scadenza segue la data finché non la cambi.
@@ -1542,6 +1557,7 @@
       var testa = Object.assign({}, t, {
         data: giorno, oggetto: form.elements.oggetto.value.trim(), note: form.elements.note.value.trim(),
         cliente_nome: c ? nomeCliente(c) : '', imponibile: tot.imponibile, rivalsa_inps: tot.rivalsa, bollo: tot.bollo, totale: tot.totale,
+        sconto_percento: tot.sconto ? tot.scontoPercento : null, sconto_importo: tot.sconto || null,
         applica_rivalsa: !!t.applica_rivalsa, applica_bollo: !!t.applica_bollo
       });
       testa.metodo_pagamento = form.elements.metodo_pagamento.value;
@@ -1642,7 +1658,8 @@
       esc(d.metodo_pagamento ? C.nomePagamento(d.metodo_pagamento) : 'da definire') +
       (bonifico ? '<br>IBAN ' + esc(ds.iban) + (ds.banca ? '<br>' + esc(ds.banca) : '') : '') + '</p></div>' +
       '<div class="sp-calcolo"><h2>Calcolo Preventivo</h2><table><tbody>' +
-      '<tr><td>Importo prodotti o servizi</td><td>' + esc(euro(d.imponibile || 0)) + '</td></tr>' +
+      '<tr><td>Importo prodotti o servizi</td><td>' + esc(euro(C.arrotonda((Number(d.imponibile) || 0) + (Number(d.sconto_importo) || 0)))) + '</td></tr>' +
+      (Number(d.sconto_importo) ? '<tr><td>' + esc(C.vociSconto(d.sconto_percento)) + '</td><td>-' + esc(euro(d.sconto_importo)) + '</td></tr>' : '') +
       (Number(d.rivalsa_inps) ? '<tr><td>Rivalsa INPS ' + cifra(percento) + '%</td><td>' + esc(euro(d.rivalsa_inps)) + '</td></tr>' : '') +
       (Number(d.bollo) ? '<tr><td>Marca da bollo</td><td>' + esc(euro(d.bollo)) + '</td></tr>' : '') +
       '<tr class="sp-totale"><td>Totale Preventivo</td><td>' + esc(euro(d.totale || 0)) + '</td></tr></tbody></table></div></div>' +
@@ -1664,6 +1681,9 @@
     var voci = righe.map(function (r) {
       return { descrizione: r.descrizione, quantita: vuota(r.quantita) ? 1 : r.quantita, prezzo: r.prezzo_unitario || 0, sconto: Number(r.sconto) || 0, importo: C.importoRiga(r) };
     });
+    if (Number(d.sconto_importo)) {
+      voci.push({ descrizione: C.vociSconto(d.sconto_percento), quantita: 1, prezzo: -Number(d.sconto_importo), sconto: 0, importo: -Number(d.sconto_importo) });
+    }
     if (bollo > 0) voci.push({ descrizione: 'Marca da bollo', quantita: 1, prezzo: bollo, sconto: 0, importo: bollo });
     var punto = function (titolo, testo) { return '<div class="sf-punto"><b>' + esc(titolo) + '</b><p>' + esc(testo) + '</p></div>'; };
 

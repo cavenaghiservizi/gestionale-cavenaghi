@@ -602,12 +602,12 @@ form .spunta .testo small { display: block; font-size: 14px; line-height: 20px; 
   /* --- Preventivo --- */
   .sp-barra { height: 2.2mm; background: #000; margin-bottom: 4mm; }
   .sp-testa { display: flex; align-items: center; gap: 12mm; }
-  .sp-logo { width: 44mm; height: auto; flex: none; }
+  .sp-logo { width: 40mm; height: auto; flex: none; }
   .sp-ditta { font-size: 9.5pt; line-height: 1.32; color: #666; }
   .sp-ditta b { color: #555; }
-  .sp-titolo { font-size: 30pt; line-height: 1.1; font-weight: 700; margin-top: 7mm !important; }
+  .sp-titolo { font-size: 30pt; line-height: 1.1; font-weight: 700; margin-top: 5mm !important; }
   .sp-data { margin: 2mm 0 0 17mm !important; font-size: 11pt; font-weight: 700; color: #e51724; }
-  .sp-cliente { display: flex; gap: 6mm; margin-top: 7mm; padding-bottom: 6mm;
+  .sp-cliente { display: flex; gap: 6mm; margin-top: 6mm; padding-bottom: 5mm;
     border-bottom: .75pt solid #b7b7b7; font-size: 10.5pt; color: #666; }
   .sp-cliente > div { flex: 1.1 1 0; }
   .sp-cliente > div:nth-child(2) { flex-grow: 1.45; }
@@ -615,17 +615,17 @@ form .spunta .testo small { display: block; font-size: 14px; line-height: 20px; 
   .sp-cliente b { display: block; margin-bottom: 1.5mm; font-size: 11pt; color: #434343; }
   .sp-oggetto { margin-top: 5mm !important; font-size: 10.5pt; color: #666; }
   .sp-oggetto b { margin-right: 2mm; color: #434343; }
-  .sp-voci { margin-top: 8mm; }
+  .sp-voci { margin-top: 6mm; }
   .sp-voci th { padding: 0 1.5mm 2.5mm; text-align: left; font-size: 11pt; font-weight: 700; color: #e51724; }
   .sp-voci td { padding: 1.6mm 1.5mm; vertical-align: top; font-size: 9.5pt; }
   .sp-voci td:first-child { width: 54%; }
   .sp-voci tbody tr:nth-child(odd) td { background: #f3f3f3; }
   .sp-voci tbody tr:last-child td { border-bottom: .75pt solid #b7b7b7; }
-  .sp-note { margin-top: 7mm; break-inside: avoid; }
+  .sp-note { margin-top: 6mm; break-inside: avoid; }
   .sp-note h2 { margin-bottom: 1.5mm !important; font-size: 13pt; font-weight: 400; }
   .sp-note p { margin-bottom: 1.2mm !important; font-size: 10pt; }
   .sp-note .evidenza { font-weight: 700; color: #f00; }
-  .sp-piede { display: flex; justify-content: space-between; gap: 10mm; margin-top: 10mm; break-inside: avoid; }
+  .sp-piede { display: flex; justify-content: space-between; gap: 10mm; margin-top: 8mm; break-inside: avoid; }
   .sp-piede h2 { margin-bottom: 2.5mm !important; font-size: 13pt; font-weight: 700; }
   .sp-pagamento { font-size: 10.5pt; color: #666; }
   .sp-pagamento h2 { color: #000; }
@@ -636,7 +636,7 @@ form .spunta .testo small { display: block; font-size: 14px; line-height: 20px; 
   .sp-calcolo td:last-child { width: 26mm; font-weight: 700; }
   .sp-totale td:first-child { font-size: 13pt; font-weight: 700; }
   .sp-totale td:last-child { font-size: 17pt; color: #e51724; }
-  .sp-regime { margin-top: 10mm !important; font-size: 8pt; color: #666; }
+  .sp-regime { margin-top: 6mm !important; font-size: 8pt; color: #666; }
 
   /* --- Fattura (copia di cortesia) --- */
   .stampa-fattura { font-size: 8.2pt; }

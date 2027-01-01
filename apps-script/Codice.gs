@@ -13,7 +13,7 @@
  *  - assegna il numero alle fatture, uno alla volta, così non nascono doppioni.
  */
 
-var VERSIONE = '0.2.1';
+var VERSIONE = '0.2.2';
 var CARTELLA_BACKUP = 'Gestionale Cavenaghi - Backup';
 var BACKUP_DA_TENERE = 30;
 var FUSO = 'Europe/Rome';
@@ -49,7 +49,8 @@ var SCHEMA = {
     'id:t', 'numero:t', 'data:d', 'cliente_id:t', 'intermediario_id:t',
     'stato:t', 'oggetto:t', 'metodo_pagamento:t', 'totale:n', 'note:t',
     'cliente_nome:t', 'validita_giorni:n', 'imponibile:n', 'rivalsa_inps:n', 'bollo:n',
-    'applica_rivalsa:b', 'applica_bollo:b', 'fattura_id:t'
+    'applica_rivalsa:b', 'applica_bollo:b', 'fattura_id:t',
+    'sconto_percento:n', 'sconto_importo:n'
   ],
   RighePreventivo: [
     'id:t', 'preventivo_id:t', 'ordine:n', 'articolo_id:t', 'tipo:t',
@@ -73,7 +74,8 @@ var SCHEMA = {
     'imponibile:n', 'rivalsa_inps:n', 'bollo:n', 'totale:n',
     'stato_sdi:t', 'file_xml:t', 'file_pdf:t', 'note:t',
     'cliente_nome:t', 'oggetto:t', 'metodo_pagamento:t', 'scadenza:d', 'data_incasso:d',
-    'applica_rivalsa:b', 'applica_bollo:b'
+    'applica_rivalsa:b', 'applica_bollo:b',
+    'sconto_percento:n', 'sconto_importo:n'
   ],
   RigheFattura: [
     'id:t', 'fattura_id:t', 'ordine:n', 'descrizione:t',

@@ -153,6 +153,36 @@ test('fattura elettronica: bollo dovuto ma non addebitato al cliente', () => {
   assert.match(xml, /<ImponibileImporto>200.00<\/ImponibileImporto>/);
 });
 
+test('totali: sconto sul totale, poi rivalsa e bollo su quello che resta', () => {
+  const righe = [{ quantita: 2, prezzo_unitario: 50 }, { quantita: 1, prezzo_unitario: 100, sconto: 10 }];
+  const regole = { rivalsaPercento: 4, applicaRivalsa: true, bolloSoglia: 77.47, bolloImporto: 2 };
+  const t = C.totali(righe, Object.assign({ scontoPercento: 20 }, regole));
+  assert.deepStrictEqual([t.lordo, t.sconto, t.imponibile, t.rivalsa, t.bollo, t.totale], [190, 38, 152, 6.08, 2, 160.08]);
+  // Senza sconto non cambia niente rispetto a prima.
+  const s = C.totali(righe, regole);
+  assert.deepStrictEqual([s.lordo, s.sconto, s.imponibile, s.totale], [190, 0, 190, 199.6]);
+  // Lo sconto può portare il documento sotto la soglia del bollo.
+  const basso = C.totali([{ quantita: 1, prezzo_unitario: 90 }], { scontoPercento: 20, bolloSoglia: 77.47, bolloImporto: 2 });
+  assert.deepStrictEqual([basso.imponibile, basso.bolloDovuto, basso.bollo, basso.totale], [72, false, 0, 72]);
+  // Valori strani: mai sotto zero né sopra il 100%.
+  assert.strictEqual(C.totali(righe, { scontoPercento: -5 }).sconto, 0);
+  assert.strictEqual(C.totali(righe, { scontoPercento: 150 }).imponibile, 0);
+  assert.strictEqual(C.vociSconto(20), 'Sconto 20%');
+  assert.strictEqual(C.vociSconto(12.5), 'Sconto 12,5%');
+});
+
+test('fattura elettronica: lo sconto sul totale è una riga negativa e le somme tornano', () => {
+  const righe = [{ descrizione: 'Manodopera', quantita: 2, prezzo_unitario: 50 }, { descrizione: 'Antenna', quantita: 1, prezzo_unitario: 100, sconto: 10 }];
+  const xml = C.fatturaXml({ numero: 'FPR 6/27', data: '2027-01-18', sconto_percento: 20, sconto_importo: 38, rivalsa_inps: 6.08, rivalsa_percento: 4,
+    bollo: 2, totale: 160.08, metodo_pagamento: 'bonifico', scadenza: '2027-02-17' }, righe, AZIENDA, DITTA);
+  assert.match(xml, /<NumeroLinea>3<\/NumeroLinea><TipoCessionePrestazione>SC<\/TipoCessionePrestazione><Descrizione>Sconto 20%<\/Descrizione><Quantita>1.00<\/Quantita><PrezzoUnitario>-38.00<\/PrezzoUnitario><PrezzoTotale>-38.00<\/PrezzoTotale>/);
+  assert.match(xml, /<NumeroLinea>4<\/NumeroLinea><Descrizione>Marca da bollo<\/Descrizione>/);
+  assert.match(xml, /<ImponibileCassa>152.00<\/ImponibileCassa>/);
+  assert.match(xml, /<ImportoTotaleDocumento>160.08<\/ImportoTotaleDocumento>/);
+  assert.match(xml, /<ImponibileImporto>160.08<\/ImponibileImporto>/);
+  assert.match(xml, /<ImportoPagamento>160.08<\/ImportoPagamento>/);
+});
+
 test('stampa: note del preventivo, causale e bollo da dichiarare', () => {
   assert.deepStrictEqual(C.righeNote('- Garanzia: 2 anni\n\n  Sono esclusi i lavori elettrici \n!- Le opere murarie sono a parte'), [
     { testo: 'Garanzia: 2 anni', evidenza: false },

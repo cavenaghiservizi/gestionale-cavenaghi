@@ -139,6 +139,16 @@ test('le risposte dicono la versione del motore', () => {
   assert.ok(r.tabelle.Impostazioni.some(i => i.id === 'soglia_iva' && i.valore === '85000'));
 });
 
+test('lo sconto sul totale si salva in preventivi e fatture', () => {
+  const a = installato();
+  a.scrivi({ op: 'salva', tabella: 'Preventivi', record: { id: 'p-1', data: '2027-01-10', sconto_percento: 20, sconto_importo: 38, imponibile: 152, totale: 160.08 } });
+  a.scrivi({ op: 'salva', tabella: 'Fatture', record: { id: 'f-1', data: '2027-01-11', sconto_percento: 12.5, sconto_importo: 10, imponibile: 70, totale: 70 } });
+  const p = a.leggi('Preventivi').find(x => x.id === 'p-1');
+  const f = a.leggi('Fatture').find(x => x.id === 'f-1');
+  assert.deepStrictEqual([p.sconto_percento, p.sconto_importo, p.imponibile], [20, 38, 152]);
+  assert.deepStrictEqual([f.sconto_percento, f.sconto_importo], [12.5, 10]);
+});
+
 test('impostazioni per la stampa dei documenti: sito, codice SDI e note del preventivo', () => {
   const a = installato();
   // Un foglio aggiornato dalla versione 0.2.0 riceve le impostazioni nuove senza perdere quelle compilate.

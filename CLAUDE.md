@@ -66,6 +66,8 @@ npm run gas:rilascia   # test + push + aggiorna l'app web (l'indirizzo /exec non
 - Rivalsa INPS 4% solo per i clienti azienda (da confermare col commercialista).
 - Bollo da 2 € sopra 77,47 €, anche nei rapporti per gli intermediari.
 - Prezzo per gli intermediari (ditte che passano il lavoro) deciso caso per caso.
+- Sconto sul totale (es. 20% alle ditte): si toglie dalla somma delle voci; rivalsa e bollo si calcolano su
+  quello che resta. Nell'XML è una riga negativa di tipo `SC`, mai uno sconto a livello di documento.
 - Fatture: prima XML da caricare a mano su "Fatture e Corrispettivi", poi invio con Openapi.
   Modello: regime RF19, natura N2.2, numerazione "FPR n/aa". La rivalsa va nell'XML come cassa
   TC22, il bollo addebitato come riga N2.2 più `DatiBollo`. L'XML va controllato con lo schema
